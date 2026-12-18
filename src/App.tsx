@@ -254,7 +254,7 @@ export function App() {
       {!online && (
         <div className="banner">
           <WifiOff />
-          You’re offline. Your draft will stay here.
+          You’re offline. Select a local model to chat or keep your draft here.
         </div>
       )}
       {warning && (

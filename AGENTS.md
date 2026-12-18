@@ -1,4 +1,4 @@
-# FreeBot 0.2.0
+# FreeBot 0.2.1
 
 FreeBot is a Windows x64 Tauri 2 app. The source root is the directory with package.json. Use Node.js 24, npm, rustup, Visual Studio 2022 Build Tools with Desktop development with C++, the Windows SDK and WebView2. The local rust-toolchain.toml selects MSVC without changing your default Rust target.
 
@@ -35,7 +35,7 @@ npm.cmd run release
 Start-Process -FilePath (Resolve-Path src-tauri\target\release\freebot.exe).Path
 ```
 
-Tests use a temporary SQLite directory, an isolated synthetic Windows credential under FreeBot-QA, and a loopback HTTP server for streamed response fixtures. No live Gemini key is necessary. The standalone release embeds its UI. The normal Vite warning about the local bundle exceeding 500 KB is informational.
+The optional ignored tests live_hello and local_hello send Hello to ChatGPT and an installed Gemma 3 respectively. Run these only when intentionally testing the respective provider. Ordinary tests use a temporary SQLite directory, an isolated synthetic Windows credential under FreeBot-QA, and a loopback HTTP server for streamed response fixtures. No live Gemini key is necessary. The standalone release embeds its UI. The normal Vite warning about the local bundle exceeding 500 KB is informational.
 
 ## Implementation boundaries
 

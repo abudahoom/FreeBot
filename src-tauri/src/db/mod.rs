@@ -67,6 +67,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
     db.execute_batch(include_str!("../../migrations/001.sql"))?;
     db.execute_batch(include_str!("../../migrations/002.sql"))?;
+    db.execute_batch(include_str!("../../migrations/003.sql"))?;
     db.execute(
         "UPDATE runs SET status='interrupted',ended_at=? WHERE status='running'",
         [now()],

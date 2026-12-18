@@ -60,6 +60,18 @@ it("queues turns in order and displays partial text", async () => {
   expect(send.mock.calls.map((c) => c[1].text)).toEqual(["one", "two"]);
   expect(s.mood).toBe("done");
 });
+it("refreshes provider availability after a refused first message without losing it", async () => {
+  const refresh = vi.fn().mockResolvedValue(undefined);
+  const s = new Session(1, () => {}, refresh);
+  vi.spyOn(api, "send").mockRejectedValueOnce(
+    "Rate limited. OpenCode has limited anonymous access.",
+  );
+  s.edit({ ...blank, text: "Hello" });
+  await s.submit();
+  expect(s.draft.text).toBe("Hello");
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(s.mood).toBe("rate_limited");
+});
 it("a retry sends the failed draft before any queued turns", async () => {
   const s = mock();
   const send = vi

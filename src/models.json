@@ -63,5 +63,9 @@
     "id": "claude-sonnet-5-5",
     "name": "Claude Sonnet 5.5",
     "provider": "claude"
-  }
+  },
+  { "id": "ollama/gemma3:latest", "name": "Gemma 3", "provider": "ollama" },
+  { "id": "ollama/qwen3:4b", "name": "Qwen 3 · 4B", "provider": "ollama" },
+  { "id": "ollama/llama3:latest", "name": "Llama 3", "provider": "ollama" },
+  { "id": "ollama/gemma4:latest", "name": "Gemma 4", "provider": "ollama" }
 ]

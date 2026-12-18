@@ -1,6 +1,6 @@
 use crate::{
     db::{self, Content, Message, DB_ERR},
-    providers::{catalog, codex, http, vault, Answer, Failure},
+    providers::{catalog, codex, http, ollama, vault, Answer, Failure},
 };
 use rusqlite::Connection;
 use std::{collections::HashMap, sync::Mutex};
@@ -53,6 +53,28 @@ async fn approve(store: &Store, run: i64, emit: &mut impl FnMut(Event)) -> Resul
         _ => Err("Stopped. Paid request denied or expired. Nothing was sent to Anthropic.".into()),
     }
 }
+fn cooldown_message(route: &catalog::Route, end: i64) -> String {
+    let minutes = ((end - db::now()).max(1) + 59_999) / 60_000;
+    let provider = match route.provider.as_str() {
+        "opencode" if !route.key => {
+            "OpenCode has limited anonymous access. This can happen on the first message."
+        }
+        "opencode" => "OpenCode has limited this connection.",
+        "codex" => "ChatGPT has reached a plan limit.",
+        "gemini" => "Gemini has limited this project.",
+        _ => "Anthropic has limited this connection.",
+    };
+    format!("Rate limited. {provider} Try again in {minutes} min or open Providers to switch.")
+}
+#[test]
+fn anonymous_cooldown_identifies_the_service() {
+    let route = catalog::Route {
+        provider: "opencode".into(),
+        ..Default::default()
+    };
+    let msg = cooldown_message(&route, db::now() + 119000);
+    assert!(msg.contains("anonymous") && msg.contains("2 min") && msg.contains("Providers"));
+}
 async fn route(
     store: &Store,
     id: i64,
@@ -75,11 +97,15 @@ async fn route(
         }
     }
     let mut notice = String::new();
-    let mut last_error = "Rate limited. All enabled providers are cooling down.".to_owned();
+    let mut last_error = String::new();
+    let mut skipped = String::new();
     for r in plan {
         let m = catalog::model(&r.model)?;
         let paid = m.provider == "claude";
         if r.cooldown > db::now() {
+            if skipped.is_empty() {
+                skipped = cooldown_message(&r, r.cooldown);
+            }
             notice = format!("{} is cooling down.", m.name);
             continue;
         }
@@ -88,6 +114,9 @@ async fn route(
             let(private,cooldown):(bool,i64)=store.lock().map_err(|_|DB_ERR)?.db.query_row("SELECT private,coalesce(cooldown_until,0) FROM threads,providers WHERE threads.id=? AND providers.id=?",params![id,m.provider],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|DB_ERR)?;
             allow_cloud(private)?;
             if cooldown > db::now() {
+                if skipped.is_empty() {
+                    skipped = cooldown_message(&r, cooldown);
+                }
                 notice = format!("{} is cooling down.", m.name);
                 break;
             }
@@ -103,7 +132,9 @@ async fn route(
             emit(Event::Status { text: info.clone() });
             let delta = |text| emit(Event::Delta { text });
             let result = tokio::time::timeout(Duration::from_secs(210), async {
-                if m.provider == "codex" {
+                if m.provider == "ollama" {
+                    ollama::run(m, history, input, delta).await
+                } else if m.provider == "codex" {
                     codex::run(store, history, input, delta).await
                 } else {
                     http::run(m, history, input, delta).await
@@ -133,6 +164,7 @@ async fn route(
                         }
                         Action::Switch(until) => {
                             if let Some(end) = until {
+                                last_error = cooldown_message(&r, end);
                                 store
                                     .lock()
                                     .map_err(|_| DB_ERR)?
@@ -160,7 +192,11 @@ async fn route(
             }
         }
     }
-    Err(last_error)
+    Err(if last_error.is_empty() {
+        skipped
+    } else {
+        last_error
+    })
 }
 pub async fn chat(
     store: &Store,

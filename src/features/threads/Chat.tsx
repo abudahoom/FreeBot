@@ -110,13 +110,14 @@ export function Chat({
     s.edit(draft);
     input.current?.focus();
   }
+  const connected = online || !!t.model?.startsWith("ollama/");
   function submit() {
     if (!ready || locked) return;
     if (!saved) {
       providers();
       return;
     }
-    if (!online) {
+    if (!connected) {
       alert("Offline. Your draft is still here.");
       return;
     }
@@ -339,7 +340,7 @@ export function Chat({
               {s.error}
               <button
                 className="ml-auto"
-                disabled={!online || locked || !ready}
+                disabled={!connected || locked || !ready}
                 onClick={s.error.includes("Providers") ? providers : submit}
               >
                 <RotateCcw />

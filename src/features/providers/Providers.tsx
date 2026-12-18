@@ -21,6 +21,7 @@ import models from "../../models.json";
 import { api, type Route, type Sample } from "../threads/api";
 const providers: Record<string, string> = {
   opencode: "OpenCode",
+  ollama: "Ollama",
   codex: "ChatGPT",
   gemini: "Google Gemini",
   claude: "Anthropic",
@@ -28,7 +29,13 @@ const providers: Record<string, string> = {
 export const label = (id?: string | null) =>
   models.find((m) => m.id === id)?.name ?? id ?? "Automatic";
 const tier = (p: string) =>
-  p === "codex" ? "Plan" : p === "claude" ? "Paid" : "Free";
+  p === "ollama"
+    ? "Local"
+    : p === "codex"
+      ? "Plan"
+      : p === "claude"
+        ? "Paid"
+        : "Free";
 const icon = (p: string) =>
   p === "opencode" ? (
     <Box />
@@ -42,8 +49,10 @@ const icon = (p: string) =>
     <Waypoints />
   );
 const desc: Record<string, string> = {
+  ollama:
+    "Run an installed model on this PC without a cloud quota. Select it in a thread to keep new messages local. No automatic downloads.",
   opencode:
-    "Ten free text models. Access depends on region and quota. Some models may retain or train on prompts. Do not send confidential data.",
+    "Anonymous access can be limited on your first message. Add a Zen key or enable a backup. Models may train on prompts. Avoid confidential data.",
   gemini:
     "Use a free Google AI Studio project with billing disabled. Google may use free-tier prompts for training.",
   codex:
@@ -67,6 +76,11 @@ export function Picker({
   manage: () => void;
   disabled: boolean;
 }) {
+  const [, clock] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => clock((v) => v + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const [open, set] = useState(false),
     [q, search] = useState("");
   const show =
@@ -136,7 +150,10 @@ export function Picker({
               )}
               {list.map((m) => {
                 const r = routes.find((r) => r.provider === m.provider);
-                const available = r?.enabled && r.ready;
+                const available =
+                  r?.enabled &&
+                  r.ready &&
+                  (m.provider !== "ollama" || r.local_models?.includes(m.id));
                 return (
                   <button
                     key={m.id}
@@ -148,7 +165,15 @@ export function Picker({
                     <span className={"cost " + m.provider}>
                       {tier(m.provider)}
                     </span>
-                    {!available && <small>Set up</small>}
+                    {!available ? (
+                      <small>Set up</small>
+                    ) : (
+                      r.cooldown > Date.now() && (
+                        <small>
+                          Wait · {Math.ceil((r.cooldown - Date.now()) / 60000)}m
+                        </small>
+                      )
+                    )}
                   </button>
                 );
               })}
@@ -200,10 +225,14 @@ function ProviderCard({
       status(
         kind === "test"
           ? p === "opencode"
-            ? "Model listed. Generation quota is checked on send."
-            : p === "codex"
-              ? "ChatGPT login verified. Limits refreshed."
-              : "Model access verified."
+            ? r.cooldown > Date.now()
+              ? "Listed, but access is still limited. Wait for reset or use a different provider."
+              : "Model listed. Generation quota is checked on send."
+            : p === "ollama"
+              ? "Model installed on this PC."
+              : p === "codex"
+                ? "ChatGPT login verified. Limits refreshed."
+                : "Model access verified."
           : kind === "save"
             ? "Saved in Windows Credential Manager."
             : "Key removed.",
@@ -234,17 +263,22 @@ function ProviderCard({
         </button>
       </div>
       <p>{desc[p]}</p>
-      {p === "opencode" ? (
+      {p === "opencode" || p === "ollama" ? (
         <select
           value={r.model}
-          aria-label="OpenCode default model"
+          aria-label={providers[p] + " default model"}
           onChange={(e) => change({ model: e.target.value })}
         >
           {models
             .filter((m) => m.provider === p)
             .map((m) => (
               <option key={m.id} value={m.id}>
-                {m.name} · Free
+                {m.name} ·{" "}
+                {p === "ollama"
+                  ? r.local_models?.includes(m.id)
+                    ? "Installed"
+                    : "Not installed"
+                  : "Free"}
               </option>
             ))}
         </select>
@@ -254,7 +288,12 @@ function ProviderCard({
       <div className="row buttons">
         <span
           className={
-            "dot " + (error ? "bad" : r.ready && r.enabled ? "ok" : "")
+            "dot " +
+            (error || r.cooldown > Date.now()
+              ? "bad"
+              : r.ready && r.enabled
+                ? "ok"
+                : "")
           }
         />
         <small>
@@ -264,15 +303,19 @@ function ProviderCard({
                 hour: "2-digit",
                 minute: "2-digit",
               })
-            : p === "codex"
+            : p === "ollama"
               ? r.ready
-                ? "CLI detected"
-                : "Install Codex CLI"
-              : r.key
-                ? "Key saved"
-                : p === "opencode"
-                  ? "Keyless access"
-                  : "Key required"}
+                ? "On this PC"
+                : "Install Ollama and the model"
+              : p === "codex"
+                ? r.ready
+                  ? "CLI detected"
+                  : "Install Codex CLI"
+                : r.key
+                  ? "Key saved"
+                  : p === "opencode"
+                    ? "Keyless access"
+                    : "Key required"}
         </small>
         <button
           className="outlined ml-auto"
@@ -282,7 +325,7 @@ function ProviderCard({
           {busy ? <LoaderCircle className="animate-spin" /> : null}
           {p === "opencode" ? "Check catalog" : "Test"}
         </button>
-        {p !== "codex" && (
+        {p !== "codex" && p !== "ollama" && (
           <button
             className="outlined"
             onClick={() => {
@@ -423,9 +466,11 @@ export function Providers({
                       ? "Off"
                       : !r.ready
                         ? "Needs setup"
-                        : r.provider === "claude"
-                          ? "Ask each time"
-                          : "Enabled"}
+                        : r.cooldown > Date.now()
+                          ? "Waiting for reset"
+                          : r.provider === "claude"
+                            ? "Ask each time"
+                            : "Enabled"}
                   </small>
                 </div>
                 <button
@@ -446,8 +491,8 @@ export function Providers({
             ))}
             <p>
               Drag to reorder. On a limit, Nova tries the next available
-              provider with your conversation history. A thread selection goes
-              first.
+              provider with your conversation history. A selected local model
+              never falls back to the cloud.
             </p>
           </aside>
           <div>

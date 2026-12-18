@@ -16,6 +16,9 @@ pub enum Action {
 pub fn action(e: &Failure, retries: usize, paid: bool) -> Action {
     match e {
         Failure::Quota(at) => Action::Switch(Some(at.unwrap_or_else(|| now() + 1_800_000))),
+        Failure::Rate(wait) if *wait > 60 => {
+            Action::Switch(Some(now() + (*wait).min(604800) as i64 * 1000))
+        }
         Failure::Rate(_) | Failure::Network if retries < 3 && !paid => {
             let retry = if let Failure::Rate(n) = e { *n } else { 0 };
             Action::Wait(
@@ -43,6 +46,15 @@ pub fn plan(
             .ok_or("Enable the selected model in Providers first.")?;
         let mut selected = routes.remove(i);
         selected.model = m;
+        if target.provider == "ollama"
+            && !selected.local_models.is_empty()
+            && !selected.local_models.contains(&selected.model)
+        {
+            return Err("Install this model in Ollama or choose another in Providers.".into());
+        }
+        if target.provider == "ollama" {
+            routes.clear();
+        }
         routes.insert(0, selected);
     }
     routes.retain(|r| r.enabled && r.ready);
@@ -74,6 +86,18 @@ mod tests {
         }
     }
     #[test]
+    fn explicit_local_never_leaves_machine() {
+        let local = "ollama/gemma3:latest";
+        let routes = plan(
+            vec![mock("codex-default"), mock(local)],
+            Some(local.into()),
+            false,
+        )
+        .unwrap();
+        assert_eq!(routes.len(), 1);
+        assert_eq!(routes[0].provider, "ollama");
+    }
+    #[test]
     fn public_handoff_private_pause() {
         let r = vec![mock("codex-default"), mock("gemini-3.5-flash-lite")];
         assert!(plan(r.clone(), None, true).is_err());
@@ -92,6 +116,9 @@ mod tests {
             )
         }
         assert!(matches!(action(&Failure::Rate(12),0,false),Action::Wait(ms) if ms>=12000));
+        assert!(
+            matches!(action(&Failure::Rate(3600),0,false),Action::Switch(Some(t)) if t>now()+3_599_000)
+        );
         assert_eq!(action(&Failure::Rate(0), 3, false), Action::Switch(None));
         assert_eq!(action(&Failure::Network, 0, true), Action::Switch(None))
     }

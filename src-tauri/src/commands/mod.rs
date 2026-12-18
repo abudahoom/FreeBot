@@ -76,6 +76,14 @@ pub async fn credential(
         return Err("Unknown provider.".into());
     }
     if matches!(action, KeyAction::Test) {
+        if provider == "ollama" {
+            return routing(store.clone())
+                .await?
+                .iter()
+                .any(|r| r.provider == "ollama" && r.ready)
+                .then_some(true)
+                .ok_or("Install this model in Ollama first.".into());
+        }
         if provider == "codex" {
             tokio::time::timeout(std::time::Duration::from_secs(25), codex::probe(&store))
                 .await
@@ -114,6 +122,17 @@ pub async fn credential(
         KeyAction::Test => unreachable!(),
         KeyAction::Remove => {
             vault::remove(&entry)?;
+            if provider == "opencode" {
+                store
+                    .lock()
+                    .map_err(|_| DB_ERR)?
+                    .db
+                    .execute(
+                        "UPDATE providers SET cooldown_until=NULL WHERE id='opencode'",
+                        [],
+                    )
+                    .map_err(|_| DB_ERR)?;
+            }
             Ok(false)
         }
     }

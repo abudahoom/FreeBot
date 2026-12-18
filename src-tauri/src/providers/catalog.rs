@@ -1,4 +1,4 @@
-use super::{codex, vault};
+use super::{codex, ollama, vault};
 use crate::db::{now, DB_ERR};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,7 @@ pub fn model(id: &str) -> Result<&'static Model, String> {
         .ok_or("Unknown model.".into())
 }
 pub fn valid(p: &str) -> bool {
-    matches!(p, "codex" | "gemini" | "opencode" | "claude")
+    matches!(p, "codex" | "gemini" | "opencode" | "claude" | "ollama")
 }
 #[derive(Serialize, Clone, Debug, Default)]
 pub struct Route {
@@ -27,6 +27,7 @@ pub struct Route {
     pub enabled: bool,
     pub model: String,
     pub ready: bool,
+    pub local_models: Vec<String>,
     pub key: bool,
     pub cooldown: i64,
     pub checked: Option<i64>,
@@ -43,8 +44,8 @@ pub struct Setting {
     pub model: String,
 }
 pub fn save(db: &mut Connection, settings: Vec<Setting>) -> Result<(), String> {
-    if settings.len() != 4 {
-        return Err("Expected four providers.".into());
+    if settings.len() != 5 {
+        return Err("Expected five providers.".into());
     }
     let mut seen = std::collections::HashSet::new();
     let tx = db.transaction().map_err(|_| DB_ERR)?;
@@ -65,7 +66,9 @@ pub fn routes(db: &Connection) -> Result<Vec<Route>, String> {
     let rows = q
         .query_map([], |r| {
             let provider: String = r.get(0)?;
+            let chosen: String = r.get(2)?;
             let key = provider != "codex"
+                && provider != "ollama"
                 && vault::for_provider(&provider)
                     .and_then(|entry| vault::read(&entry))
                     .ok()
@@ -74,13 +77,23 @@ pub fn routes(db: &Connection) -> Result<Vec<Route>, String> {
             let ready = match provider.as_str() {
                 "codex" => codex::binary().is_some(),
                 "opencode" => true,
+                "ollama" => ollama::binary().is_some() && ollama::installed(&chosen),
                 _ => key,
             };
             Ok(Route {
-                provider,
+                provider: provider.clone(),
                 enabled: r.get(1)?,
                 model: r.get(2)?,
                 ready,
+                local_models: if provider == "ollama" {
+                    MODELS
+                        .iter()
+                        .filter(|m| m.provider == "ollama" && ollama::installed(&m.id))
+                        .map(|m| m.id.clone())
+                        .collect()
+                } else {
+                    vec![]
+                },
                 key,
                 cooldown: r.get(3)?,
                 checked: r.get(4)?,

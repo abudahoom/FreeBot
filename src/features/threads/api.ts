@@ -7,6 +7,7 @@ export type Route = {
   model: string;
   key: boolean;
   ready: boolean;
+  local_models?: string[];
   cooldown: number;
   checked: number | null;
   used: number | null;

@@ -88,6 +88,8 @@ export class Session {
       this.partial = "";
       this.stopping = false;
       this.notify();
+      // A failed attempt can change provider availability and the next auto pick.
+      await this.refresh().catch(() => {});
       return;
     }
     try {

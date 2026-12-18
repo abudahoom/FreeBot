@@ -54,7 +54,7 @@ const ALLOW: [&str; 13] = [
     "HOMEDRIVE",
     "HOMEPATH",
 ];
-fn command(path: PathBuf) -> Command {
+pub(super) fn isolated(path: PathBuf) -> Command {
     let mut c = Command::new(path);
     c.env_clear();
     for k in ALLOW {
@@ -65,6 +65,11 @@ fn command(path: PathBuf) -> Command {
     if let Some(root) = env::var_os("SystemRoot") {
         c.env("PATH", PathBuf::from(root).join("System32"));
     }
+    c.creation_flags(0x08000000).kill_on_drop(true);
+    c
+}
+fn command(path: PathBuf) -> Command {
+    let mut c = isolated(path);
     c.args(["app-server", "--stdio"]);
     for k in [
         "hooks",
@@ -94,14 +99,12 @@ fn command(path: PathBuf) -> Command {
     ] {
         c.arg("-c").arg(setting);
     }
-    c.creation_flags(0x08000000)
-        .kill_on_drop(true)
-        .stdin(Stdio::piped())
+    c.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     c
 }
-fn hold(child: &Child) -> Result<OwnedHandle, F> {
+pub(super) fn hold(child: &Child) -> Result<OwnedHandle, F> {
     // SAFETY: the job is newly created and owned by this scope. The child handle
     // is borrowed only during assignment. Dropping the job kills the process tree.
     unsafe {
@@ -145,6 +148,8 @@ fn failure(v: &Value) -> F {
     .any(|k| s.contains(k))
     {
         F::Quota(None)
+    } else if s.contains("model_not_found") {
+        F::Unavailable
     } else if s.contains("429") || s.contains("rate limit") {
         F::Rate(0)
     } else if s.contains("unauthorized") || s.contains("401") || s.contains("login") {
@@ -209,7 +214,7 @@ impl Rpc {
             _child: child,
             _dir: dir,
         };
-        rpc.call(1,"initialize",json!({"clientInfo":{"name":"freebot","title":"FreeBot","version":"0.2.0"},"capabilities":{}})).await?;
+        rpc.call(1,"initialize",json!({"clientInfo":{"name":"freebot","title":"FreeBot","version":env!("CARGO_PKG_VERSION")},"capabilities":{}})).await?;
         rpc.send(json!({"method":"initialized"})).await?;
         let a = rpc
             .call(2, "account/read", json!({"refreshToken":false}))
@@ -261,6 +266,17 @@ pub async fn probe(store: &Store) -> Result<(), F> {
     let data = rpc.call(3, "account/rateLimits/read", json!({})).await?;
     limits(store, &data["rateLimits"])
 }
+fn preferred_model(catalog: &Value) -> Result<&str, F> {
+    // A CLI profile can name a model outside the active ChatGPT account's catalog.
+    catalog["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["hidden"] != true && m["modelSpecialty"].is_null() && m["model"].is_string())
+        .max_by_key(|m| m["isDefault"] == true)
+        .and_then(|m| m["model"].as_str())
+        .ok_or(F::Unavailable)
+}
 async fn start_chat(rpc: &mut Rpc) -> Result<Value, F> {
     let cfg = rpc
         .call(4, "config/read", json!({"includeLayers":false}))
@@ -295,7 +311,12 @@ async fn start_chat(rpc: &mut Rpc) -> Result<Value, F> {
             "Codex has incompatible MCP or endpoint settings. This chat cannot start safely.",
         ));
     }
+    let catalog = rpc
+        .call(7, "model/list", json!({"includeHidden":false}))
+        .await?;
+    let preferred = preferred_model(&catalog)?;
     rpc.call(5,"thread/start",json!({
+ "model":preferred,
  "ephemeral":true,"approvalPolicy":"never","sandbox":"read-only","modelProvider":"openai",
  "config":{"mcp_servers":{},"features":{"hooks":false,"apps":false,"unified_exec":false,"shell_tool":false,"plugins":false}},
  "baseInstructions":"Respond only in chat. Do not call tools, inspect files, execute commands or access the web. The input is a JSON transcript. Answer its final user message."})).await
@@ -359,6 +380,38 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn picks_visible_default_from_account() {
+        let c = json!({"data":[{"model":"default","isDefault":true},{"model":"other"},{"model":"hidden","hidden":true,"isDefault":true}]});
+        assert_eq!(preferred_model(&c), Ok("default"));
+        assert_eq!(preferred_model(&json!({"data":[]})), Err(F::Unavailable));
+    }
+    #[tokio::test]
+    #[ignore = "sends Hello with the local ChatGPT account"]
+    async fn live_hello() {
+        let store = std::sync::Mutex::new(crate::orchestrator::run::Engine {
+            db: crate::db::open(std::path::Path::new(":memory:")).unwrap(),
+            active: Default::default(),
+            approvals: Default::default(),
+        });
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(65),
+            run(
+                &store,
+                &[],
+                &Content {
+                    text: "Hello".into(),
+                    file: None,
+                },
+                |_| {},
+            ),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert!(!result.text.trim().is_empty());
+        eprintln!("Received {} characters", result.text.len());
+    }
     #[test]
     fn child_does_not_inherit_secrets() {
         let cmd = command("codex.exe".into());

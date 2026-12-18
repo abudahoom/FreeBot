@@ -2,6 +2,7 @@ pub mod catalog;
 pub mod codex;
 pub mod gemini;
 pub mod http;
+pub mod ollama;
 pub mod vault;
 #[derive(Debug, Default)]
 pub struct Answer {
