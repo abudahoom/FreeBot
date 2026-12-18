@@ -1,0 +1,62 @@
+name: Build Windows release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check version and install dependencies
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF -ne "refs/tags/v$version") { throw "Run on the tag matching package.json" }
+          npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Build portable executable
+        run: |
+          $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/build"
+          npm run release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $name = "FreeBot-$version.exe"
+          Copy-Item src-tauri/target/release/freebot.exe $name
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeBot-windows
+          path: |
+            FreeBot-*.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FreeBot-windows
+      - name: Attach executable and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" FreeBot-*.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
