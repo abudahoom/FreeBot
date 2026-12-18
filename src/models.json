@@ -1,0 +1,67 @@
+[
+  {
+    "id": "big-pickle",
+    "name": "Big Pickle",
+    "provider": "opencode"
+  },
+  {
+    "id": "deepseek-v4.1-flash-free",
+    "name": "DeepSeek V4.1 Flash 1214",
+    "provider": "opencode"
+  },
+  {
+    "id": "hy4-flash-free",
+    "name": "Hy4 flash",
+    "provider": "opencode"
+  },
+  {
+    "id": "nemotron-3.5-lightning-free",
+    "name": "Nemotron 3.5 Lightning",
+    "provider": "opencode"
+  },
+  {
+    "id": "nemotron-3.5-super-vl-free",
+    "name": "Nemotron 3.5 Super VL",
+    "provider": "opencode"
+  },
+  {
+    "id": "mimo-v2.6-flash-free",
+    "name": "MiMo-V2.6-Flash",
+    "provider": "opencode"
+  },
+  {
+    "id": "subq-savant-1.4-free",
+    "name": "SubQ Savant 1.4",
+    "provider": "opencode"
+  },
+  {
+    "id": "flint-v1.1-free",
+    "name": "Flint 1.1",
+    "provider": "opencode"
+  },
+  {
+    "id": "muse-ember-1.1-free",
+    "name": "Muse Ember 1.1",
+    "provider": "opencode"
+  },
+  {
+    "id": "iceman-free",
+    "name": "Iceman",
+    "provider": "opencode"
+  },
+  {
+    "id": "gemini-3.5-flash-lite",
+    "name": "Gemini 3.5 Flash-Lite",
+    "provider": "gemini"
+  },
+  {
+    "id": "codex-default",
+    "name": "ChatGPT · Codex",
+    "provider": "codex"
+  },
+  {
+    "id": "claude-sonnet-5-5",
+    "name": "Claude Sonnet 5.5",
+    "provider": "claude"
+  }
+]

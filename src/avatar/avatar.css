@@ -1,0 +1,162 @@
+.avatar {
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  vertical-align: middle;
+  --lookX: 0px;
+  --lookY: 0px;
+}
+.avatar .blob-motion {
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+.avatar svg {
+  overflow: visible;
+  display: block;
+}
+.avatar .blob-fuzz {
+  filter: blur(var(--fuzz));
+}
+.avatar .face {
+  transition: transform 0.12s ease-out;
+}
+.avatar[data-mood="idle"] .face {
+  transform: translate(var(--lookX), var(--lookY));
+}
+.avatar .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.avatar.blinking .eye {
+  animation: blink 0.12s ease-in-out;
+}
+.avatar[data-mood="thinking"] .face {
+  transform: translate(var(--eyeShift), calc(-1 * var(--eyeShift)));
+}
+.avatar[data-mood="rate_limited"] .blob-motion {
+  filter: saturate(0.6);
+}
+.avatar .approval-ring {
+  position: absolute;
+  inset: 3%;
+  border: 2px solid #f5a623;
+  border-radius: 100%;
+  opacity: 0.7;
+}
+.avatar[data-live="true"][data-mood="idle"] .blob-motion {
+  animation: breathe 4s ease-in-out infinite;
+}
+.avatar[data-live="true"][data-mood="thinking"] .blob-motion {
+  animation: nod 0.18s ease-out;
+}
+.avatar[data-live="true"][data-mood="working"] .blob-motion {
+  animation: bounce 0.6s infinite;
+}
+.avatar[data-live="true"][data-mood="error"] .blob-motion {
+  animation:
+    shake 0.1s linear 3,
+    droop 0.2s 0.3s ease-out forwards;
+}
+.avatar[data-live="true"][data-mood="done"] .blob-motion {
+  animation: settle 0.35s ease-in-out;
+}
+.avatar[data-live="true"][data-mood="rate_limited"] .blob-motion {
+  animation: breathe 6s ease-in-out infinite;
+}
+.avatar[data-live="true"] .approval-ring {
+  animation: approval 1.2s ease-out infinite;
+}
+.avatar .mood-icon {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 3%;
+  right: 1%;
+  width: 29%;
+  height: 29%;
+  border-radius: 100%;
+  background: #292335;
+  color: white;
+  box-shadow: 0 0 0 1px #131215;
+}
+.avatar[data-mood="approval"] .mood-icon {
+  background: #f5a623;
+  color: #36250d;
+}
+.avatar[data-mood="done"] .mood-icon {
+  background: #3ecf8e;
+  color: #103c24;
+}
+.avatar[data-mood="error"] .mood-icon {
+  background: #f0524d;
+}
+@keyframes blink {
+  50% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@keyframes nod {
+  50% {
+    transform: translateY(3px) scale(1.02, 0.93);
+  }
+}
+@keyframes bounce {
+  0%,
+  100% {
+    transform: scale(1.06, 0.94);
+    animation-timing-function: ease-out;
+  }
+  12%,
+  88% {
+    transform: scale(1);
+  }
+  48% {
+    transform: translateY(-6px) scale(0.99, 1.02);
+    animation-timing-function: ease-in;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes droop {
+  to {
+    transform: translateY(3px);
+  }
+}
+@keyframes settle {
+  0% {
+    transform: scale(1.15, 0.85);
+  }
+  55% {
+    transform: scale(0.92, 1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes approval {
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar * {
+    animation: none !important;
+    transition: opacity 0.1s !important;
+  }
+  .avatar .face {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,14 @@
+PRAGMA journal_mode=WAL;
+PRAGMA foreign_keys=ON;
+PRAGMA secure_delete=ON;
+CREATE TABLE IF NOT EXISTS agents(id INTEGER PRIMARY KEY,name TEXT,color TEXT,system_prompt TEXT,model_prefs_json TEXT,effort TEXT,workspace_path TEXT);
+INSERT OR IGNORE INTO agents VALUES(1,'Nova','#8b7cf6','','{}','Auto',NULL);
+CREATE TABLE IF NOT EXISTS providers(id TEXT PRIMARY KEY,kind TEXT,config_json TEXT,secret_ref TEXT,priority INTEGER,paid INTEGER,trains TEXT,cooldown_until INTEGER);
+INSERT OR IGNORE INTO providers VALUES('gemini','Gemini','{}','FreeBot/Gemini',1,0,'yes',NULL);
+CREATE TABLE IF NOT EXISTS threads(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id INTEGER REFERENCES agents(id) DEFAULT 1,title TEXT NOT NULL,private INTEGER DEFAULT 0,pinned INTEGER DEFAULT 0,state TEXT DEFAULT 'idle',created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,unread INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, thread_id INTEGER REFERENCES threads(id) ON DELETE CASCADE,seq INTEGER,role TEXT,provider_id TEXT REFERENCES providers(id),model TEXT,content_json TEXT,private INTEGER,at INTEGER,UNIQUE(thread_id,seq));
+CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY,thread_id INTEGER REFERENCES threads(id) ON DELETE CASCADE,schedule_id INTEGER,workflow_run_id INTEGER,status TEXT,started_at INTEGER,ended_at INTEGER,error TEXT);
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(text);
+CREATE TRIGGER IF NOT EXISTS index_chat AFTER INSERT ON messages BEGIN INSERT INTO messages_fts(rowid,text) VALUES(new.id,json_extract(new.content_json,'$.text')); END;
+CREATE TRIGGER IF NOT EXISTS unindex_chat AFTER DELETE ON messages BEGIN DELETE FROM messages_fts WHERE rowid=old.id; END;
+PRAGMA user_version=1;

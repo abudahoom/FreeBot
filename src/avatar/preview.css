@@ -1,0 +1,272 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0d0d0d;
+  color: #ededed;
+  font:
+    13px Inter,
+    "Segoe UI",
+    sans-serif;
+  user-select: none;
+}
+button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background 0.12s ease-out,
+    transform 0.12s ease-out;
+  border-radius: 10px;
+  padding: 8px;
+}
+button > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+button:hover {
+  background: #2a2a2a;
+}
+button:active {
+  transform: scale(0.97);
+}
+button:focus-visible {
+  outline: 2px solid #b09afa;
+}
+main {
+  max-width: 1050px;
+  margin: auto;
+  padding: 0 36px 30px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-height: 960px;
+}
+header,
+header strong,
+nav,
+article h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  height: 80px;
+  color: #aaa;
+  gap: 16px;
+}
+header strong {
+  color: #f3f3f3;
+  font-size: 16px;
+  letter-spacing: -0.6px;
+}
+header i {
+  height: 16px;
+  border-left: 1px solid #333;
+}
+.play {
+  margin-left: auto;
+  background: #b9aaff;
+  color: #151122;
+  padding: 9px 15px;
+  font-weight: 600;
+}
+.play:hover {
+  background: #cbbfff;
+}
+section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #231e32 0%,
+    #141318 46%,
+    #131313 75%
+  );
+  border: 1px solid #ffffff14;
+  overflow: hidden;
+  border-radius: 20px;
+}
+section:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#ffffff18 0.8px, transparent 0.9px);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(ellipse, black 10%, transparent 75%);
+  pointer-events: none;
+}
+nav {
+  padding: 18px;
+  justify-content: space-between;
+  color: #aaa;
+  font-size: 12px;
+}
+.seg {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ffffff12;
+  background: #101010;
+  border-radius: 10px;
+  padding: 3px;
+}
+.seg button {
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.seg [aria-pressed="true"] {
+  background: #2b2b2b;
+  color: white;
+}
+[role="switch"] b {
+  width: 29px;
+  height: 17px;
+  border-radius: 20px;
+  background: #444;
+  padding: 3px;
+  display: flex;
+}
+[role="switch"] b:after {
+  content: "";
+  background: white;
+  width: 11px;
+  height: 11px;
+  border-radius: 100%;
+}
+[aria-checked="true"] b {
+  background: #8b7cf6;
+  justify-content: flex-end;
+}
+.stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6%;
+  min-height: 238px;
+}
+.stage button {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff15;
+  color: #aaa;
+}
+.stage button svg {
+  width: 20px;
+  height: 20px;
+}
+.subject {
+  position: relative;
+}
+.shadow {
+  background: #090518;
+  filter: blur(7px);
+  height: 10px;
+  border-radius: 100%;
+  position: absolute;
+  top: 101%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.75;
+}
+article {
+  text-align: center;
+  padding: 12px 12px 44px;
+}
+article h1 {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+  margin: 0;
+  justify-content: center;
+  font-weight: 600;
+}
+h1 button {
+  margin-right: -42px;
+  color: #aaa;
+}
+p {
+  color: #aaa6b4;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+footer {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 9px;
+  margin-top: 16px;
+}
+footer button {
+  flex-direction: column;
+  background: #181818;
+  border: 1px solid #ffffff12;
+  color: #bdbbc3;
+  padding: 14px 2px 16px;
+  gap: 9px;
+  white-space: nowrap;
+  border-radius: 14px;
+  font-weight: 500;
+  font-size: 12px;
+}
+footer button[aria-pressed="true"] {
+  background: #262038;
+  border-color: #9c86ff;
+  color: #e0d9ff;
+}
+@media (max-width: 840px) {
+  main {
+    padding: 0 14px 16px;
+  }
+  footer {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  header {
+    height: 64px;
+    gap: 10px;
+  }
+  article {
+    padding-bottom: 22px;
+  }
+  footer button {
+    padding: 6px 0;
+    gap: 3px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 460px) {
+  nav {
+    padding: 8px 4px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .seg button {
+    padding: 6px;
+  }
+  footer {
+    gap: 4px;
+  }
+  footer button {
+    font-size: 10px;
+  }
+  header {
+    font-size: 11px;
+  }
+  header strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active {
+    transform: none;
+  }
+}
