@@ -6,6 +6,7 @@ pub mod ollama;
 pub mod vault;
 #[derive(Debug, Default)]
 pub struct Answer {
+    pub agent: Option<i64>,
     pub text: String,
     pub model: String,
     pub provider: String,

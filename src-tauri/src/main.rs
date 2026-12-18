@@ -1,8 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod agents;
 mod commands;
 mod db;
+mod mcp;
 mod orchestrator;
 mod providers;
+mod workspace;
 use commands::*;
 use orchestrator::run::Engine;
 use tauri::Manager;
@@ -26,6 +29,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            agents::manage,
             threads,
             create_thread,
             change_thread,

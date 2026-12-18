@@ -3,6 +3,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Orbit,
+  Users,
+  Network,
+  History,
   MessagesSquare,
   LayoutDashboard,
   Workflow,
@@ -27,7 +30,8 @@ import {
   ChevronRight,
   Check,
 } from "lucide-react";
-import { Avatar } from "./avatar/Avatar";
+import { Face, TeamPage, type Tab } from "./features/team/Studio";
+import { person, empty, manage, loadTeam } from "./features/team/team";
 import { api, matches, type Thread, type Change } from "./features/threads/api";
 import { Session } from "./features/threads/session";
 import { Chat } from "./features/threads/Chat";
@@ -94,7 +98,19 @@ export function App() {
   const current = list?.find((t) => t.id === id) ?? list?.[0];
   const saved = routes.some((r) => r.ready && r.enabled);
   const plan = routes.find((r) => r.provider === "codex" && r.enabled);
+  const [team, setTeam] = useState(empty),
+    [tab, setTab] = useState<Tab>("Agents");
+  async function updateTeam() {
+    setTeam((await loadTeam()) ?? empty);
+  }
+  function studio(tab: Tab) {
+    close();
+    go(7);
+    setTab(tab);
+    void updateTeam().catch(report);
+  }
   async function refresh() {
+    await updateTeam().catch(() => {});
     setRoutes(await api.routing());
   }
   function report(e: unknown) {
@@ -135,9 +151,11 @@ export function App() {
     go(0);
     close();
   }
-  async function create() {
+  async function create(agent?: number) {
     try {
-      const n = await api.create();
+      const n = agent
+        ? await manage<number>({ kind: "start", agent })
+        : await api.create();
       await reload();
       filter(false);
       onlyPins(false);
@@ -162,7 +180,10 @@ export function App() {
   }
   useEffect(() => {
     reload().catch(report);
-    refresh().catch(report);
+    api.routing().then(setRoutes).catch(report);
+    loadTeam()
+      .then((data) => setTeam(data ?? empty))
+      .catch(() => {});
     const connection = () => network(navigator.onLine);
     const resize = () => {
       if (innerWidth < 1200) show(false);
@@ -276,7 +297,7 @@ export function App() {
             <button
               key={i}
               aria-label={pages[i]}
-              aria-pressed={i === 7 ? more : i === page}
+              aria-pressed={i === 7 ? more || page === 7 : i === page}
               onClick={() => navigate(i)}
             >
               <I />
@@ -319,7 +340,19 @@ export function App() {
                 <Plug />
                 Provider settings
               </button>
-              <small>FreeBot · 0.2.0</small>
+              <button onClick={() => studio("Agents")}>
+                <Users />
+                Agents
+              </button>
+              <button onClick={() => studio("MCP servers")}>
+                <Network />
+                MCP servers
+              </button>
+              <button onClick={() => studio("Activity")}>
+                <History />
+                Activity
+              </button>
+              <small>FreeBot · 0.3.0</small>
             </motion.div>
           </>
         )}
@@ -359,11 +392,19 @@ export function App() {
                       className="new"
                       title="New thread"
                       aria-label="New thread"
-                      onClick={create}
+                      onClick={() => create()}
                     >
                       <Plus />
                     </button>
                   </div>
+                  <button
+                    className="teamShortcut"
+                    onClick={() => studio("Agents")}
+                  >
+                    <Users />
+                    Agents <span>{team.agents.length}</span>
+                    <ChevronRight className="ml-auto" />
+                  </button>
                   <div className="tabs row">
                     <button
                       aria-pressed={!unread}
@@ -425,12 +466,16 @@ export function App() {
                                 className="choose"
                                 onClick={() => open(t.id)}
                               >
-                                <Avatar size={36} mood={s.mood} />
+                                <Face
+                                  agent={person(team, t.agent)}
+                                  size={36}
+                                  mood={s.mood}
+                                />
                                 <span className="min-w-0 flex-1">
                                   <span className="threadname">
                                     <strong className="truncate">
                                       {t.title === "New thread"
-                                        ? "Nova"
+                                        ? person(team, t.agent).name
                                         : t.title}
                                     </strong>
                                     {t.private && <LockKeyhole />}
@@ -440,7 +485,11 @@ export function App() {
                                   </span>
                                   <span className="truncate block muted">
                                     {s.current
-                                      ? "Thinking…"
+                                      ? s.approval
+                                        ? "Needs approval"
+                                        : s.working
+                                          ? "Working…"
+                                          : "Thinking…"
                                       : s.draft.text
                                         ? "Draft · " + s.draft.text
                                         : (last?.text ?? "New thread")}
@@ -474,6 +523,8 @@ export function App() {
               {current ? (
                 <Chat
                   key={current.id}
+                  team={team}
+                  settings={studio}
                   thread={current}
                   session={session(current.id)}
                   saved={saved}
@@ -488,10 +539,19 @@ export function App() {
                 />
               ) : (
                 <div className="m-auto">
-                  {list && <button onClick={create}>New thread</button>}
+                  {list && <button onClick={() => create()}>New thread</button>}
                 </div>
               )}
             </>
+          ) : page === 7 ? (
+            <TeamPage
+              team={team}
+              tab={tab}
+              change={setTab}
+              refresh={updateTeam}
+              start={create}
+              back={() => navigate(0)}
+            />
           ) : page === 6 ? (
             <Providers
               routes={routes}

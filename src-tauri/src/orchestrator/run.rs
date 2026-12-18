@@ -42,6 +42,9 @@ pub enum Event {
     Delta { text: String },
     Status { text: String },
     Approval { run: i64 },
+    Permission { run: i64, detail: String },
+    Working { text: String },
+    Waiting { text: String },
     Clear,
 }
 async fn approve(store: &Store, run: i64, emit: &mut impl FnMut(Event)) -> Result<(), String> {
@@ -75,15 +78,16 @@ fn anonymous_cooldown_identifies_the_service() {
     let msg = cooldown_message(&route, db::now() + 119000);
     assert!(msg.contains("anonymous") && msg.contains("2 min") && msg.contains("Providers"));
 }
-async fn route(
+pub(super) async fn route(
     store: &Store,
     id: i64,
     run: i64,
     history: &[Message],
     input: &Content,
+    agent: &crate::agents::Agent,
     mut emit: impl FnMut(Event),
 ) -> Result<Answer, String> {
-    let plan = fallback::load(&store.lock().map_err(|_| DB_ERR)?.db, id)?;
+    let plan = fallback::load(&store.lock().map_err(|_| DB_ERR)?.db, id, agent)?;
     let payload = http::transcript(history, input);
     for provider in ["opencode", "gemini", "claude"] {
         if let Some(key) = vault::read(&vault::for_provider(provider)?)? {
@@ -112,7 +116,9 @@ async fn route(
         let mut retries = 0;
         loop {
             let(private,cooldown):(bool,i64)=store.lock().map_err(|_|DB_ERR)?.db.query_row("SELECT private,coalesce(cooldown_until,0) FROM threads,providers WHERE threads.id=? AND providers.id=?",params![id,m.provider],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|DB_ERR)?;
-            allow_cloud(private)?;
+            if m.provider != "ollama" {
+                allow_cloud(private)?;
+            }
             if cooldown > db::now() {
                 if skipped.is_empty() {
                     skipped = cooldown_message(&r, cooldown);
@@ -143,7 +149,7 @@ async fn route(
             .await
             .unwrap_or(Err(Failure::Network));
             let ok = result.as_ref().ok();
-            store.lock().map_err(|_|DB_ERR)?.db.execute("INSERT INTO usage_samples(provider_id,run_id,model,tokens_in,tokens_out,status,at) VALUES(?,?,?,?,?,?,?)",params![m.provider,run,ok.map_or(&m.id,|a|&a.model),ok.and_then(|a|a.input),ok.and_then(|a|a.output),if ok.is_some(){"done"}else{"failed"},db::now()]).map_err(|_|DB_ERR)?;
+            store.lock().map_err(|_|DB_ERR)?.db.execute("INSERT INTO usage_samples(agent_id,provider_id,run_id,model,tokens_in,tokens_out,status,at) VALUES(?,?,?,?,?,?,?,?)",params![agent.id,m.provider,run,ok.map_or(&m.id,|a|&a.model),ok.and_then(|a|a.input),ok.and_then(|a|a.output),if ok.is_some(){"done"}else{"failed"},db::now()]).map_err(|_|DB_ERR)?;
             match result {
                 Ok(mut answer) => {
                     if !notice.is_empty() {
@@ -198,17 +204,53 @@ async fn route(
         last_error
     })
 }
+#[cfg(test)]
 pub async fn chat(
     store: &Store,
     id: i64,
     input: Content,
     emit: impl FnMut(Event),
 ) -> Result<(), String> {
+    with_task(store, id, input, None, emit).await
+}
+pub async fn with_task(
+    store: &Store,
+    id: i64,
+    input: Content,
+    task: Option<super::tasks::Task>,
+    emit: impl FnMut(Event),
+) -> Result<(), String> {
     let (run, history, token) = store.lock().map_err(|_| DB_ERR)?.start(id, &input)?;
-    let result = tokio::select! {biased; _=token.cancelled()=>Err("Stopped. Your draft was kept.".into()),response=route(store,id,run,&history,&input,emit)=>response};
+    let mut result = tokio::select! {biased; _=token.cancelled()=>Err("Stopped. Your draft was kept.".into()),response=tokio::time::timeout(Duration::from_secs(480),super::tasks::execute(store,id,run,&history,&input,task,emit))=>response.unwrap_or_else(|_|Err("Turn timed out.".into()))};
     let mut state = store.lock().map_err(|_| DB_ERR)?;
     state.active.remove(&id);
     state.approvals.remove(&run);
+    state.approvals.remove(&-run);
+    state
+        .db
+        .execute(
+            "UPDATE tool_calls SET status='denied',finished=? WHERE run=? AND status='pending'",
+            params![db::now(), run],
+        )
+        .map_err(|_| DB_ERR)?;
+    state
+        .db
+        .execute(
+            "UPDATE tool_calls SET status='failed',finished=? WHERE run=? AND status='approved'",
+            params![db::now(), run],
+        )
+        .map_err(|_| DB_ERR)?;
+    if state
+        .db
+        .execute(
+            "UPDATE tool_calls SET status='unknown',finished=? WHERE run=? AND status='started'",
+            params![db::now(), run],
+        )
+        .map_err(|_| DB_ERR)?
+        > 0
+    {
+        result = Err("Outcome unknown. Review the action in Activity before continuing.".into())
+    }
     db::finish(&mut state.db, id, run, &input, &result).map_err(|_| DB_ERR)?;
     result.map(|_| ())
 }

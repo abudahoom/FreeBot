@@ -53,6 +53,7 @@ pub async fn pick_text() -> Result<Option<Attachment>, String> {
     if text.len() > 131072 || text.contains('\0') {
         return Err("Choose a plain text file up to 128 KB.".into());
     }
+    crate::orchestrator::tasks::guard(&text)?;
     Ok(Some(Attachment {
         name: file.file_name(),
         text,
@@ -142,9 +143,10 @@ pub async fn send_turn(
     store: State<'_, Store>,
     id: i64,
     input: Content,
+    task: Option<crate::orchestrator::tasks::Task>,
     stream: Channel<run::Event>,
 ) -> Result<(), String> {
-    run::chat(&store, id, input, |s| {
+    run::with_task(&store, id, input, task, |s| {
         let _ = stream.send(s);
     })
     .await

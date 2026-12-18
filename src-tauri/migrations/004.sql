@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS agent_replies(message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,agent INTEGER NOT NULL REFERENCES agents(id));
+INSERT OR IGNORE INTO agents VALUES(2,'Iris','#45ceae','You are Iris, an editor. Improve clarity and preserve the author’s meaning.','{}','Auto',NULL);
+INSERT OR IGNORE INTO agents VALUES(3,'Pip','#ffb854','You are Pip, a reviewer. Check assumptions and flag concrete issues.','{}','Auto',NULL);
+CREATE TABLE IF NOT EXISTS mcp_servers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,config TEXT NOT NULL,tools TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS agent_tools(agent INTEGER REFERENCES agents(id),server INTEGER REFERENCES mcp_servers(id) ON DELETE CASCADE,tool TEXT,hash TEXT,PRIMARY KEY(agent,server,tool));
+CREATE TABLE IF NOT EXISTS tool_calls(id INTEGER PRIMARY KEY AUTOINCREMENT,run INTEGER REFERENCES runs(id) ON DELETE CASCADE,agent INTEGER REFERENCES agents(id),target TEXT,status TEXT,started INTEGER,finished INTEGER,backup TEXT,digest TEXT);
+UPDATE tool_calls SET status='unknown' WHERE status='started';
+UPDATE tool_calls SET status='failed' WHERE status='approved';
+UPDATE tool_calls SET status='denied' WHERE status='pending';
+INSERT OR IGNORE INTO providers(id,kind,config_json,priority,paid,trains) VALUES('mcp','MCP','{}',99,0,'unknown');
+PRAGMA user_version=4;

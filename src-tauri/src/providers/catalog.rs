@@ -109,6 +109,7 @@ pub fn routes(db: &Connection) -> Result<Vec<Route>, String> {
 }
 #[derive(Serialize)]
 pub struct Sample {
+    agent: String,
     provider: String,
     model: String,
     day: i64,
@@ -119,7 +120,7 @@ pub struct Sample {
     reported: i64,
 }
 pub fn usage(db: &Connection) -> Result<Vec<Sample>, String> {
-    let mut q=db.prepare("SELECT provider_id,model,at/86400000,count(*),sum(status='done'),sum(tokens_in),sum(tokens_out),count(tokens_in) FROM usage_samples WHERE at>=? GROUP BY 1,2,3 ORDER BY 3").map_err(|_|DB_ERR)?;
+    let mut q=db.prepare("SELECT provider_id,model,at/86400000,count(*),sum(status='done'),sum(tokens_in),sum(tokens_out),count(tokens_in),agents.name FROM usage_samples JOIN agents ON agents.id=usage_samples.agent_id WHERE at>=? GROUP BY 1,2,3,9 ORDER BY 3").map_err(|_|DB_ERR)?;
     let rows = q
         .query_map([(now() / 86400000 - 29) * 86400000], |r| {
             Ok(Sample {
@@ -131,6 +132,7 @@ pub fn usage(db: &Connection) -> Result<Vec<Sample>, String> {
                 input: r.get(5)?,
                 output: r.get(6)?,
                 reported: r.get(7)?,
+                agent: r.get(8)?,
             })
         })
         .map_err(|_| DB_ERR)?;

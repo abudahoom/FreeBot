@@ -10,6 +10,9 @@ export class Session {
   error = "";
   status = "";
   approval: number | null = null;
+  detail = "";
+  working = false;
+  waiting = "";
   done = false;
   stopping = false;
   private revision = 0;
@@ -26,6 +29,7 @@ export class Session {
       rate_limited: this.error.startsWith("Rate limited"),
       error: !!this.error && !this.error.startsWith("Stopped"),
       approval: this.approval !== null,
+      working: this.working,
       thinking: !!this.current,
       done: this.done,
     });
@@ -53,6 +57,9 @@ export class Session {
     this.current = d;
     this.partial = "";
     this.error = "";
+    this.detail = "";
+    this.waiting = "";
+    this.working = false;
     this.done = false;
     this.notify();
     try {
@@ -74,7 +81,19 @@ export class Session {
             this.approval = null;
           }
           if (e.kind === "status") this.status = e.text;
-          if (e.kind === "approval") this.approval = e.run;
+          if (e.kind === "approval") {
+            this.detail = "";
+            this.approval = e.run;
+          }
+          if (e.kind === "permission") {
+            this.detail = e.detail;
+            this.approval = e.run;
+          }
+          if (e.kind === "waiting") this.waiting = e.text;
+          if (e.kind === "working") {
+            this.working = true;
+            this.status = e.text;
+          }
           this.notify();
         },
       );
@@ -84,6 +103,8 @@ export class Session {
       this.error = String(e);
       if (hasContent(this.draft)) this.held = this.draft;
       this.draft = d;
+      this.working = false;
+      this.waiting = "";
       this.current = null;
       this.partial = "";
       this.stopping = false;
@@ -97,6 +118,8 @@ export class Session {
     } catch {
       this.error = "Saved locally. Reopen FreeBot to reload this reply.";
     }
+    this.working = false;
+    this.waiting = "";
     this.current = null;
     this.partial = "";
     this.done = true;

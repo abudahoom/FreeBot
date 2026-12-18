@@ -427,8 +427,8 @@ export function Providers({
           </button>
         </div>
         <p>
-          Only enabled providers can receive your conversation. Private threads
-          stay paused.
+          Only enabled providers can receive your conversation. Private messages
+          use only an enabled local Ollama model.
         </p>
         {error && (
           <div role="alert" className="danger">
@@ -490,7 +490,7 @@ export function Providers({
               </div>
             ))}
             <p>
-              Drag to reorder. On a limit, Nova tries the next available
+              Drag to reorder. On a limit, FreeBot tries the next available
               provider with your conversation history. A selected local model
               never falls back to the cloud.
             </p>
@@ -724,11 +724,17 @@ export function Usage({
               </tr>
             </thead>
             <tbody>
-              {[...new Set(data.map((s) => s.model))].map((m) => {
-                const s = totals(data.filter((v) => v.model === m));
+              {[
+                ...new Map(
+                  data.map((s) => [JSON.stringify([s.model, s.agent]), s]),
+                ).values(),
+              ].map(({ model: m, agent }) => {
+                const s = totals(
+                  data.filter((v) => v.model === m && v.agent === agent),
+                );
                 return (
-                  <tr key={m}>
-                    <td>Nova</td>
+                  <tr key={JSON.stringify([m, agent])}>
+                    <td>{agent ?? "Nova"}</td>
                     <td>{label(m)}</td>
                     <td>{s.requests}</td>
                     <td>{s.ok}</td>

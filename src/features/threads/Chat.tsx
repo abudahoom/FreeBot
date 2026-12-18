@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUp,
+  Wrench,
   ArrowUpRight,
   Lightbulb,
   FileText as FileIcon,
@@ -18,7 +19,8 @@ import {
   RotateCcw,
   TriangleAlert,
 } from "lucide-react";
-import { Avatar } from "../../avatar/Avatar";
+import { Face, ToolMenu, type Tab } from "../team/Studio";
+import { person, taskLabel, type Team } from "../team/team";
 import { type Mood, moods, names, action } from "../../avatar/state";
 import { api, hasContent, type Thread, type Draft, type FileText } from "./api";
 import { type Session } from "./session";
@@ -57,6 +59,8 @@ function FileChip({ file, onClick }: { file: FileText; onClick?: () => void }) {
   );
 }
 type Props = {
+  team: Team;
+  settings: (tab: Tab) => void;
   thread: Thread;
   session: Session;
   saved: boolean;
@@ -70,6 +74,8 @@ type Props = {
   alert: (s: string) => void;
 };
 export function Chat({
+  team,
+  settings,
   thread: t,
   session: s,
   saved,
@@ -90,7 +96,16 @@ export function Chat({
   const reduced = useReducedMotion();
   const mood = demo ?? s.mood;
   const busy = !!s.current;
-  const locked = t.private;
+  const [tools, setTools] = useState(false);
+  const agent = person(team, t.agent),
+    responding =
+      s.current?.task?.kind === "handoff"
+        ? person(team, s.current.task.agent)
+        : agent;
+  const local = routes.find(
+    (r) => r.provider === "ollama" && r.ready && r.enabled,
+  );
+  const locked = t.private && !local;
   const ready = hasContent(s.draft);
   const files = t.messages.flatMap((m) => (m.file ? [m.file] : []));
   const [opened, open] = useState<FileText>();
@@ -110,7 +125,8 @@ export function Chat({
     s.edit(draft);
     input.current?.focus();
   }
-  const connected = online || !!t.model?.startsWith("ollama/");
+  const connected =
+    online || (t.private && !!local) || !!t.model?.startsWith("ollama/");
   function submit() {
     if (!ready || locked) return;
     if (!saved) {
@@ -143,15 +159,25 @@ export function Chat({
     <div className="flex h-full min-w-0 flex-1">
       <div className="chat flex flex-1 flex-col min-w-0">
         <div className="chathead row">
-          <Avatar mood={mood} size={34} />
-          <strong>Nova</strong>
-          <Picker
-            routes={routes}
-            selected={t.model ?? null}
-            choose={selectModel}
-            manage={providers}
-            disabled={busy || s.queue.length > 0}
-          />
+          <Face agent={agent} mood={mood} size={34} />
+          <button title="Manage agents" onClick={() => settings("Agents")}>
+            <strong>{agent.name}</strong>
+          </button>
+          {t.private ? (
+            <span className="teamTag">
+              {local
+                ? label(t.model?.startsWith("ollama/") ? t.model : local.model)
+                : "Local only"}
+            </span>
+          ) : (
+            <Picker
+              routes={routes}
+              selected={t.model ?? null}
+              choose={selectModel}
+              manage={providers}
+              disabled={busy || s.queue.length > 0}
+            />
+          )}
           <div className="flex-1" />
           {import.meta.env.DEV && (
             <select
@@ -172,16 +198,22 @@ export function Chat({
           <button
             className="privacy"
             role="switch"
-            aria-checked={locked}
+            aria-checked={t.private}
             title={
               busy
                 ? "Stop the reply before changing privacy"
-                : "No enabled provider is approved for private content"
+                : "Private messages stay local. Finish or clear drafts before switching."
             }
-            disabled={busy || s.queue.length > 0}
+            disabled={
+              busy ||
+              s.queue.length > 0 ||
+              !!s.held ||
+              hasContent(s.draft) ||
+              !!s.draft.task
+            }
             onClick={privacy}
           >
-            {locked ? <LockKeyhole /> : <LockKeyholeOpen />}Private <span />
+            {t.private ? <LockKeyhole /> : <LockKeyholeOpen />}Private <span />
           </button>
           <button
             aria-label="Toggle preview"
@@ -203,13 +235,10 @@ export function Chat({
           <div className="measure">
             {!t.messages.length && !busy ? (
               <div className="welcome">
-                <Avatar mood={mood} size={116} />
-                <h1>Message Nova</h1>
+                <Face agent={agent} mood={mood} size={116} />
+                <h1>Message {agent.name}</h1>
                 {locked ? (
-                  <p>
-                    Private threads stay paused until a private-safe provider is
-                    available.
-                  </p>
+                  <p>Enable a local model in Providers to chat privately.</p>
                 ) : (
                   <div className="prompts">
                     {prompts.map(({ icon: Icon, name, prompt }) => (
@@ -236,18 +265,24 @@ export function Chat({
               <>
                 {t.messages.map((m, i) => (
                   <div className="message" key={i}>
+                    {m.private && (
+                      <div className="switchNotice">Private · Local only</div>
+                    )}
                     {m.notice && <div className="switchNotice">{m.notice}</div>}
                     {m.role === "user" ? (
                       user(m)
                     ) : (
                       <div className="reply">
-                        <Avatar
+                        <Face
+                          agent={person(team, m.agent ?? t.agent)}
                           size={28}
                           mood={i === t.messages.length - 1 ? mood : "idle"}
                           still={i !== t.messages.length - 1}
                         />
                         <div className="min-w-0">
-                          <strong>Nova</strong>
+                          <strong>
+                            {person(team, m.agent ?? t.agent).name}
+                          </strong>
                           <small className="ml-2">{label(m.model)}</small>
                           <time>
                             {new Date(m.at).toLocaleTimeString([], {
@@ -265,9 +300,9 @@ export function Chat({
                   <motion.div {...incoming} className="message">
                     {user(s.current)}
                     <div className="reply mt-6">
-                      <Avatar size={28} mood={mood} />
+                      <Face agent={responding} size={28} mood={mood} />
                       <div className="min-w-0">
-                        <strong>Nova</strong>
+                        <strong>{responding.name}</strong>
                         {s.partial ? (
                           <Markdown text={s.partial} />
                         ) : (
@@ -286,13 +321,30 @@ export function Chat({
           </div>
         </div>
         <div className="dock measure">
+          {s.waiting && (
+            <div className="notice row">
+              <Face agent={agent} mood="idle" size={24} />
+              <span className="relay" />
+              <Face agent={responding} mood={mood} size={24} />
+              {s.waiting}
+            </div>
+          )}
           {s.approval !== null && (
             <div className="approvalBox">
-              <strong>Approve one paid Claude Sonnet 5.5 request?</strong>
-              <p>
-                Anthropic will receive this thread and attached text. API rates
-                apply to the full input and up to 4,096 output tokens.
-              </p>
+              {s.detail ? (
+                <>
+                  <strong>Review action</strong>
+                  <pre dir="ltr">{s.detail}</pre>
+                </>
+              ) : (
+                <>
+                  <strong>Approve one paid Claude Sonnet 5.5 request?</strong>
+                  <p>
+                    Anthropic will receive this thread and attached text. API
+                    rates apply to the full input and up to 4,096 output tokens.
+                  </p>
+                </>
+              )}
               <div className="row">
                 <button className="outlined" onClick={() => s.decide(false)}>
                   Deny
@@ -341,10 +393,20 @@ export function Chat({
               <button
                 className="ml-auto"
                 disabled={!connected || locked || !ready}
-                onClick={s.error.includes("Providers") ? providers : submit}
+                onClick={
+                  s.error.includes("Activity")
+                    ? () => settings("Activity")
+                    : s.error.includes("Providers")
+                      ? providers
+                      : submit
+                }
               >
                 <RotateCcw />
-                {s.error.includes("Providers") ? "Providers" : "Retry"}
+                {s.error.includes("Activity")
+                  ? "Activity"
+                  : s.error.includes("Providers")
+                    ? "Providers"
+                    : "Retry"}
               </button>
               <button aria-label="Dismiss" onClick={() => s.dismiss()}>
                 <X />
@@ -365,6 +427,20 @@ export function Chat({
             )
           )}
           <div className="composer">
+            {s.draft.task && (
+              <div className="file">
+                <Wrench />
+                <span className="truncate">
+                  {taskLabel(team, s.draft.task)}
+                </span>
+                <button
+                  title="Remove action"
+                  onClick={() => edit({ ...s.draft, task: undefined })}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
             {s.draft.file && (
               <FileChip
                 file={s.draft.file}
@@ -373,13 +449,13 @@ export function Chat({
             )}
             <textarea
               ref={input}
-              aria-label="Message Nova"
+              aria-label={"Message " + agent.name}
               placeholder={
                 locked
                   ? "Private thread paused"
                   : busy
                     ? "Queue a message…"
-                    : "Message Nova…"
+                    : "Message " + agent.name + "…"
               }
               dir="auto"
               disabled={locked}
@@ -414,6 +490,15 @@ export function Chat({
               >
                 <Paperclip />
               </button>
+              {!t.private && (
+                <button
+                  aria-label="Tools"
+                  title="Tools and handoffs"
+                  onClick={() => setTools(true)}
+                >
+                  <Wrench /> Tools
+                </button>
+              )}
               <span className="flex-1" />
               {busy && (
                 <button
@@ -439,6 +524,18 @@ export function Chat({
           </div>
         </div>
       </div>
+      {tools && !t.private && (
+        <ToolMenu
+          team={team}
+          agent={agent}
+          choose={(task) => {
+            setTools(false);
+            edit({ ...s.draft, task });
+          }}
+          settings={settings}
+          close={() => setTools(false)}
+        />
+      )}
       {preview && (
         <motion.aside
           initial={{ width: reduced ? 360 : 0, opacity: 0 }}
@@ -458,7 +555,7 @@ export function Chat({
           </div>
           <h2>{t.title}</h2>
           <p>
-            {t.messages.length} messages · {locked ? "Private" : "Public"}
+            {t.messages.length} messages · {t.private ? "Private" : "Public"}
           </p>
           <h3>Attachments</h3>
           {files.length === 0 && !s.draft.file && (

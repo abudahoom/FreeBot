@@ -1,4 +1,4 @@
 {
  "identifier":"desktop","description":"Local FreeBot window and its typed chat API","windows":["main"],
- "permissions":["core:window:allow-start-dragging","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-close","allow-routing","allow-configure","allow-decide","allow-usage","allow-threads","allow-create-thread","allow-change-thread","allow-credential","allow-pick-text","allow-send-turn","allow-stop-turn"]
+ "permissions":["core:window:allow-start-dragging","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-close","allow-routing","allow-configure","allow-decide","allow-usage","allow-manage","allow-threads","allow-create-thread","allow-change-thread","allow-credential","allow-pick-text","allow-send-turn","allow-stop-turn"]
 }

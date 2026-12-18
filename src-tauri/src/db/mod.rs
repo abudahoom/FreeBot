@@ -1,4 +1,4 @@
-use crate::orchestrator::privacy::allow_cloud;
+use crate::orchestrator::privacy::PAUSE;
 use crate::providers::{catalog, Answer};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -50,6 +50,8 @@ pub struct Message {
     pub content: Content,
     pub at: i64,
     pub model: String,
+    pub agent: Option<i64>,
+    pub private: bool,
     pub notice: Option<String>,
 }
 #[derive(Serialize, Debug)]
@@ -57,6 +59,7 @@ pub struct Thread {
     pub id: i64,
     pub title: String,
     pub private: bool,
+    pub agent: i64,
     pub pinned: bool,
     pub unread: bool,
     pub updated: i64,
@@ -68,6 +71,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     db.execute_batch(include_str!("../../migrations/001.sql"))?;
     db.execute_batch(include_str!("../../migrations/002.sql"))?;
     db.execute_batch(include_str!("../../migrations/003.sql"))?;
+    db.execute_batch(include_str!("../../migrations/004.sql"))?;
     db.execute(
         "UPDATE runs SET status='interrupted',ended_at=? WHERE status='running'",
         [now()],
@@ -86,7 +90,7 @@ pub fn create(db: &Connection) -> rusqlite::Result<i64> {
 }
 fn history(db: &Connection, id: i64) -> rusqlite::Result<Vec<Message>> {
     let mut q =
-        db.prepare("SELECT role,content_json,at,model,(SELECT notice FROM switches WHERE message_id=messages.id) FROM messages WHERE thread_id=? ORDER BY seq")?;
+        db.prepare("SELECT role,content_json,at,model,(SELECT notice FROM switches WHERE message_id=messages.id),(SELECT agent FROM agent_replies WHERE message=messages.id),private FROM messages WHERE thread_id=? ORDER BY seq")?;
     let rows = q.query_map([id], |r| {
         let raw: String = r.get(1)?;
         let content = serde_json::from_str(&raw).map_err(|e| {
@@ -98,12 +102,14 @@ fn history(db: &Connection, id: i64) -> rusqlite::Result<Vec<Message>> {
             at: r.get(2)?,
             model: r.get(3)?,
             notice: r.get(4)?,
+            agent: r.get(5)?,
+            private: r.get(6)?,
         })
     })?;
     rows.collect()
 }
 pub fn list(db: &Connection) -> rusqlite::Result<Vec<Thread>> {
-    let mut q=db.prepare("SELECT id,title,private,pinned,unread,updated_at,(SELECT model FROM preferences WHERE thread_id=threads.id) FROM threads ORDER BY pinned DESC,updated_at DESC,id DESC")?;
+    let mut q=db.prepare("SELECT id,title,private,pinned,unread,updated_at,(SELECT model FROM preferences WHERE thread_id=threads.id),agent_id FROM threads ORDER BY pinned DESC,updated_at DESC,id DESC")?;
     let rows = q.query_map([], |r| {
         let id = r.get(0)?;
         Ok(Thread {
@@ -113,6 +119,7 @@ pub fn list(db: &Connection) -> rusqlite::Result<Vec<Thread>> {
             pinned: r.get(3)?,
             unread: r.get(4)?,
             updated: r.get(5)?,
+            agent: r.get(7)?,
             model: r.get(6)?,
             messages: history(db, id)?,
         })
@@ -130,6 +137,9 @@ pub enum Change {
     Delete,
 }
 pub fn change(db: &Connection, id: i64, change: Change) -> Result<(), String> {
+    if matches!(change, Change::Delete) && pending(db, id)? {
+        return Err("Review the unfinished action before deleting this thread.".into());
+    }
     let count = match change { Change::Model(choice)=>{if let Some(m)=&choice{catalog::model(m)?;}db.execute("INSERT INTO preferences(thread_id,model) VALUES(?,?) ON CONFLICT(thread_id) DO UPDATE SET model=excluded.model",params![id,choice])},
         Change::Pin(p) => db.execute("UPDATE threads SET pinned=? WHERE id=?", params![p, id]),
         Change::Private(p) => db.execute("UPDATE threads SET private=? WHERE id=?", params![p, id]),
@@ -147,10 +157,33 @@ pub fn change(db: &Connection, id: i64, change: Change) -> Result<(), String> {
     }
     Ok(())
 }
+fn pending(db: &Connection, id: i64) -> Result<bool, String> {
+    db.query_row("SELECT EXISTS(SELECT 1 FROM tool_calls t JOIN runs r ON r.id=t.run WHERE r.thread_id=? AND t.status IN ('unknown','started'))",[id],|r|r.get(0)).map_err(|_|DB_ERR.into())
+}
 pub fn begin(db: &Connection, id: i64) -> Result<(i64, Vec<Message>), String> {
-    let private:bool=db.query_row("SELECT private OR EXISTS(SELECT 1 FROM messages WHERE thread_id=?1 AND private=1) FROM threads WHERE id=?1",[id],|r|r.get(0)).map_err(|_|"Thread not found.")?;
-    allow_cloud(private)?;
-    let messages = history(db, id).map_err(|_| DB_ERR)?;
+    let private: bool = db
+        .query_row("SELECT private FROM threads WHERE id=?1", [id], |r| {
+            r.get(0)
+        })
+        .map_err(|_| "Thread not found.")?;
+    if pending(db, id)? {
+        return Err("Review the unfinished action in Activity before continuing.".into());
+    }
+    if private
+        && !db
+            .query_row(
+                "SELECT enabled FROM routes WHERE provider='ollama'",
+                [],
+                |r| r.get::<_, bool>(0),
+            )
+            .unwrap_or(false)
+    {
+        return Err(PAUSE.into());
+    }
+    let mut messages = history(db, id).map_err(|_| DB_ERR)?;
+    if !private {
+        messages.retain(|m| !m.private)
+    }
     db.execute(
         "INSERT INTO runs(thread_id,status,started_at) VALUES(?,'running',?)",
         params![id, now()],
@@ -199,11 +232,15 @@ pub fn finish(
                 .into_iter()
                 .enumerate()
             {
-                tx.execute("INSERT INTO messages(thread_id,seq,role,provider_id,model,content_json,private,at) VALUES(?,?,?,?,?,?,0,?)",params![id,seq+i as i64,role,answer.provider,answer.model,serde_json::json!(c).to_string(),end])?;
+                tx.execute("INSERT INTO messages(thread_id,seq,role,provider_id,model,content_json,private,at) VALUES(?,?,?,?,?,?,(SELECT private FROM threads WHERE id=?1),?)",params![id,seq+i as i64,role,answer.provider,answer.model,serde_json::json!(c).to_string(),end])?;
+                let message = tx.last_insert_rowid();
+                if i == 1 {
+                    tx.execute("INSERT INTO agent_replies(message,agent) SELECT ?,coalesce(?,agent_id) FROM threads WHERE id=?",params![message,answer.agent,id])?;
+                }
                 if i == 1 && !answer.notice.is_empty() {
                     tx.execute(
                         "INSERT INTO switches VALUES(?,?)",
-                        params![tx.last_insert_rowid(), answer.notice],
+                        params![message, answer.notice],
                     )?;
                 }
             }

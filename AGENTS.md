@@ -1,4 +1,4 @@
-# FreeBot 0.2.1
+# FreeBot 0.3.0
 
 FreeBot is a Windows x64 Tauri 2 app. The source root is the directory with package.json. Use Node.js 24, npm, rustup, Visual Studio 2022 Build Tools with Desktop development with C++, the Windows SDK and WebView2. The local rust-toolchain.toml selects MSVC without changing your default Rust target.
 
@@ -40,10 +40,10 @@ The optional ignored tests live_hello and local_hello send Hello to ChatGPT and 
 ## Implementation boundaries
 
 - The renderer calls the typed commands in src/features/threads/api.ts. Keep OS and external network access in Rust. Do not expose a generic path reader or shell. The native picker returns only user-selected UTF-8 text, up to 128 KiB. Attachments are saved with successful messages in SQLite.
-- Validate all models against src/models.json and enforce provider eligibility in Rust. Private threads must stop before credential lookup, retries or network requests. Keep paid requests behind explicit approval. An OpenCode catalog check does not guarantee free capacity.
-- Credentials are entered only on the Providers screen. They are stored with keyring on Windows and used as a sensitive request header. No raw HTTP error body or key goes back to chat. Never check keys into source or include them in diagnostics.
-- The database is %APPDATA%\FreeBot\freebot.db with WAL and foreign keys. Only completed turns enter chat history. Drafts, queue entries and partial responses remain in memory. The Private switch blocks future outbound turns. It cannot retract earlier messages sent while public. Local history is not encrypted by FreeBot.
-- The initial agent is Nova. Avatar priority is resolved from run flags in src/avatar/state.ts. The working state is preview-only. Keep fixture data out of the desktop build.
-- Codex uses a local login and an environment allowlist. Keep tool execution disabled and isolate subprocesses. Do not import subscription tokens or use Claude subscription credentials.
+- Validate all models against src/models.json and enforce provider eligibility in Rust. Private turns may use only a local Ollama model. Block handoffs, tools, cloud requests and cloud fallback. Keep paid requests behind explicit approval. An OpenCode catalog check does not guarantee free capacity.
+- Credentials are entered only on the Providers and MCP setup screens. They are stored with keyring on Windows and used as a sensitive request header. No raw HTTP error body or key goes back to chat. Never check keys into source or include them in diagnostics.
+- The database is %APPDATA%\FreeBot\freebot.db with WAL and foreign keys. Only completed turns enter chat history. Drafts, queue entries and partial responses remain in memory. The Private switch excludes private messages from later public history. It cannot retract earlier messages sent while public. Local history is not encrypted by FreeBot.
+- The initial agent is Nova. Avatar priority is resolved from run flags in src/avatar/state.ts. Tool runs drive the working and approval states. Tests use a temporary Node stdio fixture and its child to exercise cancellation. Keep fixture data out of the desktop build.
+- Codex uses a local login and an environment allowlist. Keep native Codex tools disabled and isolate subprocesses. Do not import subscription tokens or use Claude subscription credentials.
 - GitHub Pages serves docs/ on main. Regenerate the browser preview with `node preview.mjs docs/avatar.html` after avatar changes. Screenshots use sample data only. Keep private files, builds, logs and credentials out of Git.
 

@@ -68,10 +68,40 @@ pub fn plan(
     }
     Ok(routes)
 }
-pub fn load(db: &Connection, id: i64) -> Result<Vec<Route>, String> {
-    let (private,choice)=db.query_row("SELECT private,(SELECT model FROM preferences WHERE thread_id=?1) FROM threads WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|DB_ERR)?;
-    allow_cloud(private)?;
-    plan(catalog::routes(db)?, choice, private)
+pub fn load(db: &Connection, id: i64, agent: &crate::agents::Agent) -> Result<Vec<Route>, String> {
+    let (private,owner,mut choice):(bool,i64,Option<String>)=db.query_row("SELECT private,agent_id,(SELECT model FROM preferences WHERE thread_id=?1) FROM threads WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|DB_ERR)?;
+    if private {
+        if owner != agent.id {
+            return Err(super::privacy::PAUSE.into());
+        }
+        let model: String = db
+            .query_row(
+                "SELECT model FROM routes WHERE provider='ollama' AND enabled=1",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(|_| super::privacy::PAUSE)?;
+        let model = choice
+            .filter(|name| name.starts_with("ollama/"))
+            .unwrap_or(model);
+        if catalog::model(&model)?.provider != "ollama"
+            || !crate::providers::ollama::installed(&model)
+            || crate::providers::ollama::binary().is_none()
+        {
+            return Err(super::privacy::PAUSE.into());
+        }
+        return Ok(vec![Route {
+            provider: "ollama".into(),
+            model,
+            enabled: true,
+            ready: true,
+            ..Default::default()
+        }]);
+    }
+    if owner != agent.id && agent.model.is_some() {
+        choice = agent.model.clone()
+    }
+    plan(catalog::routes(db)?, choice, false)
 }
 #[cfg(test)]
 mod tests {

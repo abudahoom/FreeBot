@@ -1,6 +1,7 @@
+import type { Task } from "../team/team";
 import { Channel, invoke } from "@tauri-apps/api/core";
 export type FileText = { name: string; text: string };
-export type Draft = { text: string; file: FileText | null };
+export type Draft = { task?: Task; text: string; file: FileText | null };
 export type Route = {
   provider: string;
   enabled: boolean;
@@ -16,6 +17,7 @@ export type Route = {
   secondary_reset: number | null;
 };
 export type Sample = {
+  agent?: string;
   provider: string;
   model: string;
   day: number;
@@ -27,15 +29,20 @@ export type Sample = {
 };
 export type StreamEvent =
   | { kind: "delta" | "status"; text: string }
+  | { kind: "permission"; run: number; detail: string }
+  | { kind: "waiting" | "working"; text: string }
   | { kind: "clear" }
   | { kind: "approval"; run: number };
 export type Message = Draft & {
+  agent?: number;
+  private?: boolean;
   role: "model" | "user";
   at: number;
   model?: string;
   notice?: string;
 };
 export type Thread = {
+  agent?: number;
   id: number;
   title: string;
   model?: string | null;
@@ -87,7 +94,12 @@ export const api = {
   ) {
     const stream = new Channel<StreamEvent>();
     stream.onmessage = (e) => (e.kind === "delta" ? delta(e.text) : event?.(e));
-    return invoke<void>("send_turn", { id, input, stream });
+    return invoke<void>("send_turn", {
+      id,
+      input: { text: input.text, file: input.file },
+      task: input.task ?? null,
+      stream,
+    });
   },
 };
 export const blank: Draft = { text: "", file: null };

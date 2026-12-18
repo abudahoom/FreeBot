@@ -213,6 +213,7 @@ small {
   margin: 42px auto 0;
 }
 .views {
+  flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
   margin-bottom: 22px;

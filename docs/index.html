@@ -34,13 +34,13 @@
         ></iframe>
         <h1>One chat. <span>Ten free models.</span></h1>
         <p>
-          Switch models mid-conversation, choose who takes over at a limit, and
-          track usage in one open-source Windows app.
+          Give each agent a role, share project files and review tool calls in
+          one open-source Windows app.
         </p>
         <div class="actions">
           <a
             class="primary"
-            href="https://github.com/abudahoom/FreeBot/releases/download/v0.2.1/FreeBot-0.2.1.exe"
+            href="https://github.com/abudahoom/FreeBot/releases/latest"
             ><svg
               width="17"
               height="17"
@@ -67,8 +67,8 @@
           >
         </div>
         <small
-          ><a href="https://github.com/abudahoom/FreeBot/releases/tag/v0.2.1"
-            >v0.2.1</a
+          ><a href="https://github.com/abudahoom/FreeBot/releases/latest"
+            >Windows releases</a
           >
           &nbsp;·&nbsp; x64 &nbsp;·&nbsp; Unsigned preview &nbsp;·&nbsp;
           Provider limits apply</small
@@ -77,7 +77,8 @@
       <section id="tour" aria-label="FreeBot desktop tour">
         <div class="views" role="group" aria-label="Choose a screenshot">
           <button aria-pressed="true" data-id="threads">Threads</button>
-          <button aria-pressed="false" data-id="models">Models</button>
+          <button aria-pressed="false" data-id="agents">Agents</button
+          ><button aria-pressed="false" data-id="models">Models</button>
           <button aria-pressed="false" data-id="providers">Providers</button>
           <button aria-pressed="false" data-id="usage">Usage</button>
         </div>
@@ -112,6 +113,23 @@
           </p>
         </details>
         <details>
+          <summary>Whose account pays for requests?</summary>
+          <p>
+            Each person uses their own provider login or API keys on their
+            Windows account. This website has no chat backend. Downloading
+            FreeBot gives you no access to the developer’s accounts.
+          </p>
+        </details>
+        <details>
+          <summary>How do I use agents and tools?</summary>
+          <p>
+            In version 0.3, open Agents and choose a role or a project folder.
+            In chat, open Tools to ask a teammate or work on a file. Review the
+            exact change before approving it. Only connect trusted MCP servers.
+            Local executables run with your Windows permissions.
+          </p>
+        </details>
+        <details>
           <summary>What’s free?</summary>
           <p>
             FreeBot is open source under the MIT license. The ten OpenCode Zen
@@ -130,7 +148,8 @@
             the selected provider and any enabled fallback. Providers may retain
             or train on data. Keep sensitive content out of cloud chats. An
             explicitly selected local model stays on this PC. Use a separate
-            thread for cloud chats. Private pauses sending.
+            thread for cloud chats. In version 0.3, Private uses an enabled
+            local Ollama model or pauses. It blocks tools and handoffs.
           </p>
         </details>
       </section>
@@ -143,6 +162,8 @@
     </footer>
     <script>
       const captions = {
+        agents:
+          "Give agents a role, model and folder, then open a chat or ask for a second opinion.",
         threads:
           "Find past chats and keep a separate model choice for each thread.",
         models:

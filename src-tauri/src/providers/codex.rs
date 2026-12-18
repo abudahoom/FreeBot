@@ -54,7 +54,7 @@ const ALLOW: [&str; 13] = [
     "HOMEDRIVE",
     "HOMEPATH",
 ];
-pub(super) fn isolated(path: PathBuf) -> Command {
+pub(crate) fn isolated(path: PathBuf) -> Command {
     let mut c = Command::new(path);
     c.env_clear();
     for k in ALLOW {
@@ -104,7 +104,7 @@ fn command(path: PathBuf) -> Command {
         .stderr(Stdio::null());
     c
 }
-pub(super) fn hold(child: &Child) -> Result<OwnedHandle, F> {
+pub(crate) fn hold(child: &Child) -> Result<OwnedHandle, F> {
     // SAFETY: the job is newly created and owned by this scope. The child handle
     // is borrowed only during assignment. Dropping the job kills the process tree.
     unsafe {

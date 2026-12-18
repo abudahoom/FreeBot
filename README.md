@@ -1,6 +1,6 @@
 # FreeBot for Windows
 
-[Website](https://abudahoom.github.io/FreeBot/) · [Download v0.2.1](https://github.com/abudahoom/FreeBot/releases/tag/v0.2.1) · [Try Nova’s seven animations](https://abudahoom.github.io/FreeBot/avatar.html) · [Build from source](AGENTS.md)
+[Website](https://abudahoom.github.io/FreeBot/) · [Download v0.3.0](https://github.com/abudahoom/FreeBot/releases/latest) · [Try Nova’s seven animations](https://abudahoom.github.io/FreeBot/avatar.html) · [Build from source](AGENTS.md)
 
 FreeBot is a Windows x64 chat app built with Tauri, Rust, React and SQLite. Pick a model per thread, keep a local history of completed conversations, and choose which providers can take over if one reaches its limit.
 
@@ -8,7 +8,7 @@ FreeBot is a Windows x64 chat app built with Tauri, Rust, React and SQLite. Pick
 
 ## Start chatting
 
-1. Close any older copy after saving unsent drafts. Open **FreeBot-0.2.1.exe** on a Windows x64 computer with WebView2. This preview is unsigned. Compare its SHA-256 with SHA256SUMS.txt in the release or build from source.
+1. Close any older copy after saving unsent drafts. Open **FreeBot-0.3.0.exe** on a Windows x64 computer with WebView2. This preview is unsigned. Compare its SHA-256 with SHA256SUMS.txt in the release or build from source.
 2. Review **Providers** before sending. New installations start with DeepSeek V4.1 Flash 1214 via OpenCode Zen. Upgrading a database with messages leaves OpenCode off until you enable it.
 3. Click the model name beside Nova in **Threads** to choose a model or **Automatic**. A specific selection goes first. Other enabled providers remain eligible for fallback. Disable any provider you do not want to receive the conversation.
 4. Send a short, nonconfidential message. If a provider runs out of quota, check **Usage** and your fallback order. A catalog check verifies listings only. Availability and free quotas can change.
@@ -31,16 +31,33 @@ OpenCode can limit anonymous access before a successful reply. FreeBot shows the
 
 Codex uses a model from the signed-in account’s visible catalog. Ollama runs on a temporary loopback port with cloud features disabled for the child process. The first reply can take a minute while the model loads. The test button checks for local installation.
 
+## Agents and tools
+
+Open **Agents** under Search. Start with Nova, Iris (editing) or Pip (review), or create your own. Edit the instructions, color and starting model. **New chat** opens a thread for that agent. **Usage** separates attempts by agent and model.
+
+In a regular chat, select **Tools**, choose one action, then send your message.
+
+- **Ask a teammate** sends the request and eligible conversation history to the other agent. A handoff lasts one turn. The reply identifies its author. Check model choices and fallback settings before sharing data.
+- **Read and discuss** uses a relative path in the folder you chose for the agent. Review the destination before sending the file to a model. To attach a different file, use the native paperclip picker.
+- **Write a document** shows the full path and text before creating or replacing a .txt or .md file. **More → Activity** offers Undo until the saved file or workspace changes. Undo data and action records are local and disappear when you delete the thread. No folder access is granted by default.
+- **MCP servers** connects a trusted local Windows executable over stdio or a Streamable HTTP endpoint over HTTPS. The optional bearer token goes into Windows Credential Manager. Keep credentials out of URLs and arguments. The Blender preset requires a separate compatible server and Blender add-on. Connecting starts the chosen program with your Windows permissions. Local servers are unsandboxed and can access files outside the workspace. Only connect software you trust.
+- Expand a tool to inspect its schema, choose the agent, and grant access. Enter JSON arguments or let the model suggest them. Review the server, tool and exact arguments before approving. Changed definitions require a refresh and fresh grants. The result is saved as chat text and can be sent with subsequent messages. A third-party tool may charge you or change external data.
+- **Stop** cancels the turn and releases owned local processes. A remote server may already have acted. If the outcome is unknown, inspect the destination, then open **Activity** to mark done, allow a manual retry, or abort. FreeBot does not repeat an uncertain call automatically.
+
+![The Agents page with three sample profiles](docs/agents.png)
+
 ### Privacy and usage
 
+The public website hosts static files. The desktop app connects directly to the services configured on the PC running it. Each person supplies their own login or keys. No shared model account or FreeBot chat relay is provided. Anyone with access to your signed-in Windows session may be able to use your configured providers.
+
 - Sending can share recent history and text attachments with the selected service and any enabled fallback. Providers may retain or train on data. Keep personal and confidential information out of cloud chats.
-- **Private** pauses outbound turns. It cannot recall earlier messages. To chat offline, explicitly select a local Ollama model in a normal thread. A local selection cannot fall back to cloud services. Switching back to a cloud model can send earlier local messages, so use a separate thread for cloud chats. Local history is unencrypted in `%APPDATA%\FreeBot\freebot.db`. API keys go in Windows Credential Manager via **Providers**. Never paste a key into chat.
+- **Private** allows only an enabled, installed local Ollama model and blocks handoffs and tools. Without Ollama it pauses. Messages sent in Private stay out of later cloud history even after you turn Private off. Earlier cloud messages cannot be recalled. To chat offline, explicitly select a local Ollama model in a normal thread. A local selection cannot fall back to cloud services. Switching back to a cloud model can send earlier local messages, so use a separate thread for cloud chats. Local history is unencrypted in `%APPDATA%\FreeBot\freebot.db`. API keys go in Windows Credential Manager via **Providers**. Never paste a key into chat.
 - Drag providers or use the arrows to reorder them. FreeBot can retry temporary failures and skip exhausted providers. A switch appears in chat. Usage shows local attempts, reported tokens and available Codex limits. Provider dashboards are authoritative for billing.
 - Use **+** to start a thread. Right-click for Pin, Rename or Delete. **Ctrl + K** searches. **Enter** sends or queues a message, **Shift + Enter** inserts a line and the square button stops generation. Drafts, queues and unfinished responses stay in memory.
 - The paperclip accepts UTF-8 text up to 128 KiB. Use **Ctrl + Shift + 1–8** if another app reserves **Ctrl + 1–8**.
 
 ## Release scope
 
-Threads, Providers and Usage are functional. Additional navigation entries are previews. Tool execution, MCP workflows, scheduling and image generation are outside this release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
+Phase 3 includes user-selected actions and one-step handoffs through a broker inside the desktop app. Model output alone cannot execute a tool. MCP supports text results and optional HTTPS bearer authentication. Automatic tool chains, interactive OAuth, general shell access, the dashboard, workflows, scheduling and media generation are outside this release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
 
 [MIT license](LICENSE) for FreeBot. [Inter license](INTER-LICENSE.txt) and [avatar preview dependencies](docs/NOTICES.txt) are included.
