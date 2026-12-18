@@ -145,6 +145,8 @@ small a:hover {
   background: #ae99fe;
 }
 iframe {
+  /* Match the embedded preview's color scheme to preserve transparency. */
+  color-scheme: light;
   display: block;
   margin: auto;
   border: none;
