@@ -1,6 +1,6 @@
 # FreeBot for Windows
 
-[Website](https://abudahoom.github.io/FreeBot/) · [Download v0.3.0](https://github.com/abudahoom/FreeBot/releases/latest) · [Try Nova’s seven animations](https://abudahoom.github.io/FreeBot/avatar.html) · [Build from source](AGENTS.md)
+[Website](https://abudahoom.github.io/FreeBot/) · [Download for Windows](https://github.com/abudahoom/FreeBot/releases/latest) · [Try Nova’s seven animations](https://abudahoom.github.io/FreeBot/avatar.html) · [Build from source](AGENTS.md)
 
 FreeBot is a Windows x64 chat app built with Tauri, Rust, React and SQLite. Pick a model per thread, keep a local history of completed conversations, and choose which providers can take over if one reaches its limit.
 
@@ -8,7 +8,7 @@ FreeBot is a Windows x64 chat app built with Tauri, Rust, React and SQLite. Pick
 
 ## Start chatting
 
-1. Close any older copy after saving unsent drafts. Open **FreeBot-0.3.0.exe** on a Windows x64 computer with WebView2. This preview is unsigned. Compare its SHA-256 with SHA256SUMS.txt in the release or build from source.
+1. Close any older copy after saving unsent drafts. Open **FreeBot-0.4.0.exe** on a Windows x64 computer with WebView2. This preview is unsigned. Compare its SHA-256 with SHA256SUMS.txt in the release or build from source.
 2. Review **Providers** before sending. New installations start with DeepSeek V4.1 Flash 1214 via OpenCode Zen. Upgrading a database with messages leaves OpenCode off until you enable it.
 3. Click the model name beside Nova in **Threads** to choose a model or **Automatic**. A specific selection goes first. Other enabled providers remain eligible for fallback. Disable any provider you do not want to receive the conversation.
 4. Send a short, nonconfidential message. If a provider runs out of quota, check **Usage** and your fallback order. A catalog check verifies listings only. Availability and free quotas can change.
@@ -56,8 +56,16 @@ The public website hosts static files. The desktop app connects directly to the 
 - Use **+** to start a thread. Right-click for Pin, Rename or Delete. **Ctrl + K** searches. **Enter** sends or queues a message, **Shift + Enter** inserts a line and the square button stops generation. Drafts, queues and unfinished responses stay in memory.
 - The paperclip accepts UTF-8 text up to 128 KiB. Use **Ctrl + Shift + 1–8** if another app reserves **Ctrl + 1–8**.
 
+## Automation
+
+1. Enable an installed local model under **Providers → Ollama**. Automation runs locally and uses no cloud credentials or credits.
+2. Open **Schedules → New** to choose an agent or saved workflow. Set a date, daily or weekly time, or five-field cron expression, then preview the next runs. Calendar dates use the PC’s time zone. Recurring schedules use the selected IANA time zone, which defaults to Asia/Riyadh.
+3. Use **Workflows** to connect a Trigger to Agent, Condition, Approval and Output steps. Conditions check whether the previous text contains a phrase. Output saves a local report in the run history. Start from one of the two templates.
+4. Close the window to keep FreeBot in the Windows tray. Select **Open FreeBot** to return or **Quit FreeBot** to stop background schedules. The PC must be awake. After a missed run, FreeBot can skip it or queue a single catch-up. The scheduler prevents overlapping runs from the same schedule.
+5. Open **Dashboard** to see reports, approvals, failures, and Stop controls. A scheduled run blocks at an Approval step. Manual workflow approvals require an explicit choice. Reports can’t call MCP servers, modify project files, run shell commands, post messages, or change permissions.
+
 ## Release scope
 
-Phase 3 includes user-selected actions and one-step handoffs through a broker inside the desktop app. Model output alone cannot execute a tool. MCP supports text results and optional HTTPS bearer authentication. Automatic tool chains, interactive OAuth, general shell access, the dashboard, workflows, scheduling and media generation are outside this release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
+Phase 4 adds a local report runner, schedules, and visual workflows. Workflow cycles are rejected and the runner enforces step, duration, and output token limits. Scheduled tool allowlists, start at login, interactive MCP OAuth, general shell access, and Phase 5 media are outside this release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
 
 [MIT license](LICENSE) for FreeBot. [Inter license](INTER-LICENSE.txt) and [avatar preview dependencies](docs/NOTICES.txt) are included.

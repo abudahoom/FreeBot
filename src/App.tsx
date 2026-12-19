@@ -34,6 +34,7 @@ import { Face, TeamPage, type Tab } from "./features/team/Studio";
 import { person, empty, manage, loadTeam } from "./features/team/team";
 import { api, matches, type Thread, type Change } from "./features/threads/api";
 import { Session } from "./features/threads/session";
+import { Automation } from "./features/automation/Automation";
 import { Chat } from "./features/threads/Chat";
 import { Providers, Usage, Ring } from "./features/providers/Providers";
 import type { Route } from "./features/threads/api";
@@ -266,7 +267,8 @@ export function App() {
         </button>
         <button
           className="close"
-          aria-label="Close"
+          aria-label="Hide to tray"
+          title="Hide to tray"
           onClick={() => getCurrentWindow().close()}
         >
           <X />
@@ -352,7 +354,7 @@ export function App() {
                 <History />
                 Activity
               </button>
-              <small>FreeBot · 0.3.0</small>
+              <small>FreeBot · 0.4.0</small>
             </motion.div>
           </>
         )}
@@ -543,6 +545,28 @@ export function App() {
                 </div>
               )}
             </>
+          ) : page === 1 || page === 2 || page === 3 ? (
+            <Automation
+              page={page}
+              team={team}
+              go={navigate}
+              open={open}
+              chat={(list ?? []).flatMap((t) => {
+                const s = sessions.current.get(t.id);
+                return s?.current
+                  ? [
+                      {
+                        id: t.id,
+                        title: t.title,
+                        status: s.approval
+                          ? "Needs approval"
+                          : s.status || "Working…",
+                        stop: () => void s.stop(),
+                      },
+                    ]
+                  : [];
+              })}
+            />
           ) : page === 7 ? (
             <TeamPage
               team={team}

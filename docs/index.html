@@ -34,8 +34,8 @@
         ></iframe>
         <h1>One chat. <span>Ten free models.</span></h1>
         <p>
-          Give each agent a role, share project files and review tool calls in
-          one open-source Windows app.
+          Build a team of agents, schedule local reports and connect steps in
+          visual workflows. FreeBot is open source for Windows.
         </p>
         <div class="actions">
           <a
@@ -77,6 +77,9 @@
       <section id="tour" aria-label="FreeBot desktop tour">
         <div class="views" role="group" aria-label="Choose a screenshot">
           <button aria-pressed="true" data-id="threads">Threads</button>
+          <button aria-pressed="false" data-id="dashboard">Dashboard</button>
+          <button aria-pressed="false" data-id="schedules">Schedules</button>
+          <button aria-pressed="false" data-id="workflows">Workflows</button>
           <button aria-pressed="false" data-id="agents">Agents</button
           ><button aria-pressed="false" data-id="models">Models</button>
           <button aria-pressed="false" data-id="providers">Providers</button>
@@ -141,6 +144,16 @@
           </p>
         </details>
         <details>
+          <summary>How does automation work?</summary>
+          <p>
+            Use an installed Ollama model to run local reports on a schedule.
+            Connect agent and condition steps with the workflow editor, and
+            check the Dashboard for reports or failures. Closing the window
+            keeps FreeBot in the system tray. Select Quit FreeBot to stop
+            background schedules.
+          </p>
+        </details>
+        <details>
           <summary>Where do my messages go?</summary>
           <p>
             FreeBot keeps history on this computer in an unencrypted database.
@@ -162,6 +175,12 @@
     </footer>
     <script>
       const captions = {
+        dashboard:
+          "See active runs, approvals, recent failures and finished reports.",
+        schedules:
+          "Set a date, daily or weekly time, or cron schedule for a local report.",
+        workflows:
+          "Connect agent, condition and approval steps to produce a local report.",
         agents:
           "Give agents a role, model and folder, then open a chat or ask for a second opinion.",
         threads:

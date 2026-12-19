@@ -1,0 +1,398 @@
+.autoPage {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: 28px clamp(16px, 3vw, 40px) 44px;
+  background: #101010;
+}
+.autoHead {
+  margin-bottom: 24px;
+}
+.autoHead h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.autoKicker {
+  font-size: 12px;
+  color: #b4a5e5;
+}
+.autoPill,
+.autoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #bba6ff29;
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: #cfc0ff;
+  font-size: 11px;
+  white-space: nowrap;
+  background: #ad91ff12;
+}
+.autoPill i {
+  background: #57cca5;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.autoCard {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #1a1a1a;
+  min-width: 0;
+}
+.autoStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.autoStat {
+  padding: 15px 16px;
+}
+.autoStat svg,
+.upNext svg {
+  color: #b7a0f5;
+}
+.autoStat strong {
+  font-size: 26px;
+  font-weight: 650;
+  display: block;
+  margin: 9px 0 2px;
+}
+.autoPage small,
+.autoMuted,
+.autoRun p {
+  color: #a7a7a7;
+  font-size: 12px;
+}
+.autoGroup {
+  margin-top: 16px;
+  padding: 17px 20px;
+}
+.autoPage h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.autoGroup h2 {
+  margin-bottom: 8px;
+}
+.autoRun {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.autoRun:last-child {
+  border-bottom: 0;
+}
+.autoRun p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.autoRun > div:last-child {
+  flex: none;
+}
+.autoBadge.bad,
+.autoError {
+  background: #c8695919;
+  color: #ffc1af;
+  border-color: #ae675c46;
+}
+.autoError {
+  padding: 10px;
+  border-radius: 8px;
+  margin: 8px 0 16px;
+  overflow-wrap: anywhere;
+}
+.autoEmpty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: 160px;
+  padding: 20px 12px;
+  gap: 9px;
+  color: #b2b2b2;
+  font-size: 13px;
+}
+.autoEmpty svg {
+  width: 28px;
+  height: 28px;
+  color: #b8a3f1;
+}
+.autoEmpty strong {
+  font-size: 15px;
+  color: #ddd;
+}
+.autoSchedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
+  gap: 14px;
+  align-items: start;
+}
+.autoCalendar {
+  overflow: hidden;
+}
+.autoCalendar > header {
+  min-height: 62px;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+}
+.autoSegment {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 3px;
+}
+.autoSegment button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.autoSegment [aria-pressed="true"],
+.flowItem[aria-pressed="true"] {
+  background: #bca3ff21;
+  color: #e3d7ff;
+}
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.calendarGrid.day {
+  grid-template-columns: 1fr;
+}
+.calendarGrid article {
+  min-height: 86px;
+  padding: 6px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.calendarGrid.week article,
+.calendarGrid.day article {
+  min-height: 310px;
+}
+.calendarGrid .today {
+  background: #bd9bff0c;
+}
+.calendarDay {
+  color: #ababab;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.calendarDay strong {
+  font-size: 14px;
+  color: #eee;
+  margin-left: 3px;
+}
+.calendarGrid button {
+  background: #b290ff18;
+  border-radius: 6px;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  min-width: 0;
+  font-size: 11px;
+  padding: 5px 6px;
+  margin-top: 6px;
+}
+.calendarGrid button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendarGrid .blocked,
+.calendarGrid .failed {
+  background: #e27b681f;
+}
+.upcoming {
+  padding: 13px;
+}
+.upNext {
+  margin-top: 9px;
+  gap: 9px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px;
+  width: 100%;
+}
+.upNext span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.upNext strong {
+  overflow-wrap: anywhere;
+}
+.upNext svg {
+  flex: none;
+}
+.autoDrawer {
+  place-items: stretch end;
+}
+.autoEditor,
+.autoReport {
+  width: min(420px, 100vw);
+  overflow: auto;
+  padding: 20px;
+}
+.autoDrawer .autoEditor {
+  border-radius: 12px 0 0 12px;
+}
+.autoReport {
+  width: min(680px, 92vw);
+  max-height: 80vh;
+}
+.autoReport .prose {
+  padding-top: 17px;
+}
+.autoEditor h2,
+.autoReport h2 {
+  font-size: 18px;
+}
+.autoFormRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.autoEditor label,
+.inspector label {
+  display: block;
+  margin: 10px 0;
+  font-size: 12px;
+  color: #d2d2d2;
+}
+.autoEditor label small {
+  display: block;
+  margin-top: 5px;
+}
+.autoEditor input:not([type="checkbox"]),
+.autoEditor textarea,
+.autoEditor select,
+.inspector input,
+.inspector textarea,
+.inspector select,
+.flowEditor input,
+.flowEditor select {
+  margin-top: 5px;
+  border: 1px solid #ffffff21;
+  border-radius: 8px;
+  padding: 8px;
+  width: 100%;
+  background: #111;
+  color: #eee;
+  font: inherit;
+  font-size: 13px;
+}
+.autoEditor .autoCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.autoCheck input {
+  accent-color: #b29cf7;
+}
+.autoRemove,
+.autoEditor > .row {
+  margin-top: 12px;
+}
+.autoFlows {
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr) minmax(175px, 220px);
+  gap: 12px;
+  min-height: 570px;
+}
+.flowList,
+.inspector {
+  padding: 12px;
+}
+.flowList > .primary {
+  width: 100%;
+  margin: 12px 0;
+}
+.flowList small {
+  display: block;
+  color: #aaa;
+  margin: 15px 5px 5px;
+}
+.flowItem {
+  width: 100%;
+  padding: 8px;
+  gap: 7px;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+}
+.flowEditor {
+  display: grid;
+  grid-template-rows: auto auto minmax(460px, 1fr) auto;
+  overflow: hidden;
+}
+.flowEditor > .react-flow {
+  grid-row: 3;
+  background: #131313;
+}
+.flowEditor > header,
+.flowEditor > footer {
+  padding: 8px 10px;
+}
+.flowEditor input {
+  max-width: 240px;
+  margin: 0;
+}
+.flowEditor select {
+  width: auto;
+  margin: 0;
+}
+.flowEditor .autoError {
+  margin: 5px 10px;
+}
+.graphNode {
+  width: 220px;
+  padding: 12px 15px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  background: #212121;
+  color: #eee;
+  position: relative;
+}
+.graphNode.selected {
+  border-color: #ba9fff;
+}
+.graphNode.running {
+  border-color: #63ddad;
+  box-shadow: 0 0 15px #63ddad50;
+}
+.graphNode p {
+  margin: 5px 0 0;
+  color: #aaa;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  max-width: 150px;
+}
+.graphNode svg {
+  color: #bdabef;
+}
+.graphNode .react-flow__handle {
+  background: #c2abff;
+  width: 8px;
+  height: 8px;
+}
+.branch {
+  position: absolute;
+  right: 11px;
+  font-size: 10px;
+  color: #cab5fe;
+}
+.branch.yes {
+  top: 20%;
+}
+.branch.no {
+  bottom: 14%;
+}
+.runSettings {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}

@@ -40,6 +40,15 @@ pub async fn run(
     input: &Content,
     emit: impl FnMut(String),
 ) -> Result<Answer, F> {
+    run_capped(m, history, input, emit, None).await
+}
+pub async fn run_capped(
+    m: &Model,
+    history: &[Message],
+    input: &Content,
+    emit: impl FnMut(String),
+    limit: Option<u32>,
+) -> Result<Answer, F> {
     if !installed(&m.id) {
         return Err(OFF);
     }
@@ -86,12 +95,16 @@ pub async fn run(
         }) {
             return Err(OFF);
         }
+        let mut payload = json!({
+            "model":model,"messages":http::transcript(history,input),"stream":true,
+            "stream_options":{"include_usage":true}
+        });
+        if let Some(max) = limit {
+            payload["max_tokens"] = json!(max);
+        }
         let r = client
             .post(format!("{url}/v1/chat/completions"))
-            .json(&json!({
-                "model":model,"messages":http::transcript(history,input),"stream":true,
-                "stream_options":{"include_usage":true}
-            }))
+            .json(&payload)
             .send()
             .await
             .map_err(|_| OFF)?;
