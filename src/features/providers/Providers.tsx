@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { motion } from "framer-motion";
 import {
   ArrowDown,
@@ -9,14 +10,15 @@ import {
   GripVertical,
   LoaderCircle,
   Search,
-  Box,
-  Orbit,
-  Sparkles,
-  Sun,
   Settings2,
   ArrowLeft,
-  Waypoints,
+  Layers,
 } from "lucide-react";
+import openai from "@lobehub/icons-static-svg/icons/openai.svg";
+import claude from "@lobehub/icons-static-svg/icons/claude-color.svg";
+import gemini from "@lobehub/icons-static-svg/icons/gemini-color.svg";
+import opencode from "@lobehub/icons-static-svg/icons/opencode.svg";
+import ollama from "@lobehub/icons-static-svg/icons/ollama.svg";
 import models from "../../models.json";
 import { api, type Route, type Sample } from "../threads/api";
 const providers: Record<string, string> = {
@@ -24,7 +26,7 @@ const providers: Record<string, string> = {
   ollama: "Ollama",
   codex: "ChatGPT",
   gemini: "Google Gemini",
-  claude: "Anthropic",
+  claude: "Claude",
 };
 export const label = (id?: string | null) =>
   models.find((m) => m.id === id)?.name ?? id ?? "Automatic";
@@ -35,19 +37,27 @@ const tier = (p: string) =>
       ? "Plan"
       : p === "claude"
         ? "Paid"
-        : "Free";
-const icon = (p: string) =>
-  p === "opencode" ? (
-    <Box />
-  ) : p === "codex" ? (
-    <Orbit />
-  ) : p === "gemini" ? (
-    <Sparkles />
-  ) : p === "claude" ? (
-    <Sun />
-  ) : (
-    <Waypoints />
-  );
+        : p === "gemini"
+          ? "Free tier"
+          : "Free";
+const logos: Record<string, string> = {
+  codex: openai,
+  claude,
+  gemini,
+  opencode,
+  ollama,
+};
+const filterKey = "freebot.hiddenProviders.v1";
+function readHidden(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(filterKey) ?? "[]");
+    return Array.isArray(ids)
+      ? Object.keys(providers).filter((p) => ids.includes(p))
+      : [];
+  } catch {
+    return [];
+  }
+}
 const desc: Record<string, string> = {
   ollama:
     "Run an installed model on this PC without a cloud quota. Select it in a thread to keep new messages local. No automatic downloads.",
@@ -56,12 +66,16 @@ const desc: Record<string, string> = {
   gemini:
     "Use a free Google AI Studio project with billing disabled. Google may use free-tier prompts for training.",
   codex:
-    "Uses the local Codex CLI and its ChatGPT login. Sign in using codex login first. Turn off additional credit spending in your account if you want plan limits only.",
+    "Sign in through your browser using the installed Codex CLI. This changes the CLI login on this PC. Enable ChatGPT to use your plan. Additional credits may apply.",
   claude:
     "Uses your Anthropic API key. Every paid request needs approval. Claude subscription credentials are not used.",
 };
 function Mark({ p }: { p: string }) {
-  return <span className={"mark " + p}>{icon(p)}</span>;
+  return (
+    <span className={"mark " + p}>
+      {logos[p] ? <img src={logos[p]} alt="" /> : <Layers />}
+    </span>
+  );
 }
 export function Picker({
   routes,
@@ -89,10 +103,33 @@ export function Picker({
       ?.model ??
     routes.find((r) => r.enabled && r.ready)?.model;
   const found = models.find((m) => m.id === show);
-  const list = models.filter((m) =>
-    (m.name + " " + m.id + " " + providers[m.provider])
-      .toLowerCase()
-      .includes(q.trim().toLowerCase()),
+  const [hidden, hide] = useState(readHidden);
+  function toggle(p: string) {
+    const next = hidden.includes(p)
+      ? hidden.filter((id) => id !== p)
+      : [...hidden, p];
+    hide(next);
+    try {
+      localStorage.setItem(filterKey, JSON.stringify(next));
+    } catch {
+      /* Session only when storage is unavailable. */
+    }
+  }
+  const list = models.filter(
+    (m) =>
+      !hidden.includes(m.provider) &&
+      (
+        m.name +
+        " " +
+        m.id +
+        " " +
+        providers[m.provider] +
+        " " +
+        tier(m.provider) +
+        (m.provider === "claude" ? " Anthropic" : "")
+      )
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
   );
   useEffect(() => {
     function esc(e: KeyboardEvent) {
@@ -141,6 +178,31 @@ export function Picker({
                 placeholder="Search models"
               />
             </label>
+            <div
+              className="providerFilters"
+              role="group"
+              aria-label="Visible providers"
+            >
+              {Object.entries(providers).map(([p, name]) => (
+                <button
+                  key={p}
+                  aria-pressed={!hidden.includes(p)}
+                  title={
+                    (hidden.includes(p) ? "Show " : "Hide ") + name + " models"
+                  }
+                  onClick={() => toggle(p)}
+                >
+                  <Mark p={p} />
+                  {name}
+                </button>
+              ))}
+            </div>
+            {hidden.length > 0 && (
+              <p className="filterNote">
+                Hidden here only. To stop automatic use, disable the provider in
+                settings.
+              </p>
+            )}
             <div className="scroll">
               {!q && (
                 <button onClick={() => pick(null)}>
@@ -161,7 +223,11 @@ export function Picker({
                     onClick={() => (available ? pick(m.id) : manage())}
                   >
                     <i className={selected === m.id ? "chosen" : ""} />
-                    {m.name}
+                    <Mark p={m.provider} />
+                    <span className="modelIdentity">
+                      <b>{m.name}</b>
+                      <span>{providers[m.provider]}</span>
+                    </span>
                     <span className={"cost " + m.provider}>
                       {tier(m.provider)}
                     </span>
@@ -207,6 +273,25 @@ function ProviderCard({
     [remove, ask] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const p = r.provider;
+  async function login() {
+    wait(true);
+    fail(false);
+    status("Complete ChatGPT sign-in in your browser.");
+    try {
+      await invoke("chatgpt_login");
+      await refresh();
+      status(
+        r.enabled
+          ? "ChatGPT connected."
+          : "Signed in. Turn on ChatGPT to use your plan.",
+      );
+    } catch (e) {
+      fail(true);
+      status(String(e));
+    } finally {
+      wait(false);
+    }
+  }
   async function act(kind: "save" | "test" | "remove") {
     wait(true);
     fail(false);
@@ -263,7 +348,7 @@ function ProviderCard({
         </button>
       </div>
       <p>{desc[p]}</p>
-      {p === "opencode" || p === "ollama" ? (
+      {p === "opencode" || p === "ollama" || p === "claude" ? (
         <select
           value={r.model}
           aria-label={providers[p] + " default model"}
@@ -278,7 +363,7 @@ function ProviderCard({
                   ? r.local_models?.includes(m.id)
                     ? "Installed"
                     : "Not installed"
-                  : "Free"}
+                  : tier(p)}
               </option>
             ))}
         </select>
@@ -325,6 +410,11 @@ function ProviderCard({
           {busy ? <LoaderCircle className="animate-spin" /> : null}
           {p === "opencode" ? "Check catalog" : "Test"}
         </button>
+        {p === "codex" && r.ready && (
+          <button className="outlined" disabled={busy} onClick={login}>
+            Sign in with ChatGPT
+          </button>
+        )}
         {p !== "codex" && p !== "ollama" && (
           <button
             className="outlined"
@@ -459,6 +549,7 @@ export function Providers({
                 }}
               >
                 <GripVertical />
+                <Mark p={r.provider} />
                 <div className="flex-1">
                   {providers[r.provider]}
                   <small>

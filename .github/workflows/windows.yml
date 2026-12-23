@@ -26,16 +26,28 @@ jobs:
           npm ci
       - run: npm run lint
       - run: npm test
-      - name: Build portable executable
+      - name: Build installer and portable executable
+        env:
+          FREEBOT_SUPABASE_REF: ${{ vars.FREEBOT_SUPABASE_REF || github.repository == 'abudahoom/FreeBot' && 'zsfkqtfceywcahrnawlh' }}
+          FREEBOT_PUBLISHABLE_KEY: ${{ vars.FREEBOT_PUBLISHABLE_KEY || github.repository == 'abudahoom/FreeBot' && 'sb_publishable_7MHgHEjOqCaxLTpCQiTeBA_IHWVIex2' }}
+          FREEBOT_EMAIL_OTP: ${{ vars.FREEBOT_EMAIL_OTP }}
+          FREEBOT_SMS: ${{ vars.FREEBOT_SMS }}
         run: |
           $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/build"
-          npm run release
+          npm run installer
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $name = "FreeBot-$version.exe"
           Copy-Item src-tauri/target/release/freebot.exe $name
-          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $name" | Set-Content SHA256SUMS.txt -Encoding ascii
+          $setupName = "FreeBot-$version-Setup.exe"
+          $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*-setup.exe")
+          if ($setup.Count -ne 1) { throw "Expected one NSIS installer" }
+          Copy-Item $setup[0].FullName $setupName
+          $lines = foreach ($file in $name, $setupName) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $file"
+          }
+          $lines | Set-Content SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: FreeBot-windows

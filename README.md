@@ -6,9 +6,13 @@ FreeBot is a Windows x64 chat app built with Tauri, Rust, React and SQLite. Pick
 
 ![Model picker in FreeBot with sample threads and provider status](docs/models.png)
 
+## Development preview
+
+The latest public Windows download remains 0.4.0. This branch contains the upcoming 0.5.0 installer and account preview. Guest chats stay local. Email and SMS delivery are pending. See [account hosting and privacy](ACCOUNTS.md) for details.
+
 ## Start chatting
 
-1. Close any older copy after saving unsent drafts. Open **FreeBot-0.4.0.exe** on a Windows x64 computer with WebView2. This preview is unsigned. Compare its SHA-256 with SHA256SUMS.txt in the release or build from source.
+1. Save any drafts and quit older copies from the tray. On Windows x64, run **FreeBot-0.5.0-Setup.exe** or use the portable **FreeBot-0.5.0.exe**. Both are unsigned and Windows SmartScreen may warn. Compare the file against **SHA256SUMS.txt** on the release page. The app uses WebView2. Uninstall keeps your chats unless you select the **Delete app data** checkbox.
 2. Review **Providers** before sending. New installations start with DeepSeek V4.1 Flash 1214 via OpenCode Zen. Upgrading a database with messages leaves OpenCode off until you enable it.
 3. Click the model name beside Nova in **Threads** to choose a model or **Automatic**. A specific selection goes first. Other enabled providers remain eligible for fallback. Disable any provider you do not want to receive the conversation.
 4. Send a short, nonconfidential message. If a provider runs out of quota, check **Usage** and your fallback order. A catalog check verifies listings only. Availability and free quotas can change.
@@ -64,8 +68,18 @@ The public website hosts static files. The desktop app connects directly to the 
 4. Close the window to keep FreeBot in the Windows tray. Select **Open FreeBot** to return or **Quit FreeBot** to stop background schedules. The PC must be awake. After a missed run, FreeBot can skip it or queue a single catch-up. The scheduler prevents overlapping runs from the same schedule.
 5. Open **Dashboard** to see reports, approvals, failures, and Stop controls. A scheduled run blocks at an Approval step. Manual workflow approvals require an explicit choice. Reports can’t call MCP servers, modify project files, run shell commands, post messages, or change permissions.
 
+## Images, Library, and export
+
+- Open the image button next to the chat composer. Choose **Cloudflare Workers AI** or **Local ComfyUI**, enter a prompt, and select **Generate**. The image appears in the thread and in **Library**. OpenAI Images and Gemini Nano Banana are marked **Paid** and prompt for consent each time.
+- Add your Cloudflare account ID and a Workers AI token under **More → Settings**. FreeBot stores the token in Windows Credential Manager. Only mark **Workers Free** if you verified the plan in Cloudflare. If the account is paid or unverified, each request requires approval. FreeBot makes one request with no auto retries or provider switching. The free allocation is 10,000 Neurons per day. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- ComfyUI must run on this PC at **127.0.0.1:8188** with an installed, trusted Stable Diffusion checkpoint. Select **Find checkpoints** in Settings and save your choice. Private threads offer only local ComfyUI. FreeBot uses a fixed graph with standard nodes. Use a trusted ComfyUI installation and checkpoints.
+- Search the Library by title, prompt or source. Filter by images, documents or reports. Open the source chat, preview the content, or save and reveal a local copy. Removing a Library item clears its stored copy. Deleting a thread removes its Library entries and leaves any file already saved to disk.
+- **Skills** and **Memory** are editable text entries scoped to an agent and to public or private chat. **Logs** shows statuses and timestamps. **Export** writes an unencrypted JSON copy with private content optional. It excludes credential stores, logs and external tool configuration, and redacts stored keys and common credential formats from text. **Theme** changes the desktop appearance.
+
+![FreeBot Library with sample images, a document and a report](docs/library.png)
+
 ## Release scope
 
-Phase 4 adds a local report runner, schedules, and visual workflows. Workflow cycles are rejected and the runner enforces step, duration, and output token limits. Scheduled tool allowlists, start at login, interactive MCP OAuth, general shell access, and Phase 5 media are outside this release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
+Phase 4 adds a local report runner, schedules, and visual workflows. Workflow cycles are rejected and the runner enforces step, duration, and output token limits. Phase 5 adds images, the Library, more settings and a Windows installer. Scheduled tool allowlists, start at login, interactive MCP OAuth, and general shell access remain outside the release. The website runs the avatar demo in the browser and shows the desktop interface with sample data. Chat runs in the Windows app.
 
 [MIT license](LICENSE) for FreeBot. [Inter license](INTER-LICENSE.txt) and [avatar preview dependencies](docs/NOTICES.txt) are included.

@@ -73,6 +73,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     db.execute_batch(include_str!("../../migrations/003.sql"))?;
     db.execute_batch(include_str!("../../migrations/004.sql"))?;
     db.execute_batch(include_str!("../../migrations/005.sql"))?;
+    db.execute_batch(include_str!("../../migrations/006.sql"))?;
     db.execute(
         "UPDATE runs SET status='interrupted',ended_at=? WHERE status='running'",
         [now()],
@@ -89,7 +90,7 @@ pub fn create(db: &Connection) -> rusqlite::Result<i64> {
     )?;
     Ok(db.last_insert_rowid())
 }
-fn history(db: &Connection, id: i64) -> rusqlite::Result<Vec<Message>> {
+pub(crate) fn history(db: &Connection, id: i64) -> rusqlite::Result<Vec<Message>> {
     let mut q =
         db.prepare("SELECT role,content_json,at,model,(SELECT notice FROM switches WHERE message_id=messages.id),(SELECT agent FROM agent_replies WHERE message=messages.id),private FROM messages WHERE thread_id=? ORDER BY seq")?;
     let rows = q.query_map([id], |r| {

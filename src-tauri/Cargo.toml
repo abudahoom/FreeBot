@@ -1,6 +1,6 @@
 [package]
 name = "freebot"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 
 [build-dependencies]
@@ -24,6 +24,10 @@ zeroize = "1"
 windows-sys = {version="0.61.2", features= ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 tempfile = "3"
 sha2 = "0.10"
+base64 = "0.22"
+regex = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+
 rmcp = {version="3.16", default-features=false, features= ["client", "transport-async-rw", "transport-streamable-http-client-reqwest", "reqwest-native-tls"] }
 http_client = {package="reqwest",version="0.13",default-features=false,features= ["native-tls"] }
 

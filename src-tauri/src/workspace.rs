@@ -196,6 +196,7 @@ pub fn commit(
         params![old, hash(t, text), db::now(), call],
     )
     .map_err(|_| DB_ERR)?;
+    crate::media::copy_document(c, call, text)?;
     Ok(())
 }
 pub fn review(c: &Connection, call: i64, decision: &str) -> Result<(), String> {

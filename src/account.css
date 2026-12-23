@@ -1,0 +1,79 @@
+.title .accountButton {
+  width: auto;
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 12px;
+  color: #d3ccff;
+}
+.accountPanel {
+  width: min(420px, 92vw);
+  border: 1px solid #ffffff20;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 22px;
+  padding: 24px 28px;
+  margin: auto;
+  box-shadow: 0 28px 100px #0008;
+  max-height: 88vh;
+}
+.accountPanel::backdrop {
+  background: #05050ac9;
+  backdrop-filter: blur(9px);
+}
+.accountPanel .orbit {
+  color: #b9abff;
+  width: 25px;
+  height: 25px;
+}
+.accountPanel h2 {
+  font-size: 24px;
+  letter-spacing: -0.9px;
+  margin: 24px 0 6px;
+}
+.accountPanel p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 10px 0 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.accountPanel .entry,
+.accountPanel input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #8885;
+  padding: 13px;
+  margin: 5px 0;
+  color: var(--text);
+  font-weight: 550;
+}
+.accountPanel .primaryAction:not(:disabled) {
+  background: #dbd4ff;
+  color: #211a37;
+}
+.accountPanel .primaryAction:not(:disabled):hover {
+  background: #eeeaff;
+  color: #211a37;
+}
+.accountPanel .guest {
+  border: 0;
+  font-weight: 450;
+}
+.accountPanel p[role="alert"] {
+  color: #ffa998;
+}
+.cloudList {
+  max-height: 33vh;
+  overflow: auto;
+}
+.cloudList .row {
+  border-bottom: 1px solid var(--border);
+}
+.cloudList .row button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+}
+.cloudList small {
+  color: var(--muted);
+}

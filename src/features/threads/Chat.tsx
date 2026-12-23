@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUp,
+  ImagePlus,
   Wrench,
   ArrowUpRight,
   Lightbulb,
@@ -27,6 +28,7 @@ import { type Session } from "./session";
 import { Picker, label } from "../providers/Providers";
 import type { Route } from "./api";
 import { Markdown } from "./Markdown";
+import { ImageComposer, ThreadImages, useThreadImages } from "../media/Images";
 
 const prompts = [
   {
@@ -60,6 +62,8 @@ function FileChip({ file, onClick }: { file: FileText; onClick?: () => void }) {
 }
 type Props = {
   team: Team;
+  imageSettings: () => void;
+  refreshThread: () => Promise<void>;
   settings: (tab: Tab) => void;
   thread: Thread;
   session: Session;
@@ -87,6 +91,8 @@ export function Chat({
   toggle,
   online,
   alert,
+  imageSettings,
+  refreshThread,
 }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -97,6 +103,8 @@ export function Chat({
   const mood = demo ?? s.mood;
   const busy = !!s.current;
   const [tools, setTools] = useState(false);
+  const [imageDraft, setImageDraft] = useState<string>();
+  const image = useThreadImages(t.id);
   const agent = person(team, t.agent),
     responding =
       s.current?.task?.kind === "handoff"
@@ -117,7 +125,7 @@ export function Chat({
   useLayoutEffect(() => {
     if (follow.current && log.current)
       log.current.scrollTop = log.current.scrollHeight;
-  }, [s.partial, t.messages.length, busy, s.error]);
+  }, [s.partial, t.messages.length, busy, s.error, image.items.length]);
   useEffect(() => {
     if (document.activeElement === document.body) input.current?.focus();
   }, [t.id]);
@@ -205,6 +213,7 @@ export function Chat({
                 : "Private messages stay local. Finish or clear drafts before switching."
             }
             disabled={
+              imageDraft !== undefined ||
               busy ||
               s.queue.length > 0 ||
               !!s.held ||
@@ -233,7 +242,7 @@ export function Chat({
           }}
         >
           <div className="measure">
-            {!t.messages.length && !busy ? (
+            {!t.messages.length && !image.items.length && !busy ? (
               <div className="welcome">
                 <Face agent={agent} mood={mood} size={116} />
                 <h1>Message {agent.name}</h1>
@@ -318,9 +327,15 @@ export function Chat({
                 )}
               </>
             )}
+            <ThreadImages
+              items={image.items}
+              regenerate={(p) => {
+                if (!busy) setImageDraft(p);
+              }}
+            />
           </div>
         </div>
-        <div className="dock measure">
+        <div className="dock measure" hidden={imageDraft !== undefined}>
           {s.waiting && (
             <div className="notice row">
               <Face agent={agent} mood="idle" size={24} />
@@ -490,6 +505,15 @@ export function Chat({
               >
                 <Paperclip />
               </button>
+              <button
+                type="button"
+                aria-label="Create an image"
+                title="Create an image"
+                disabled={busy}
+                onClick={() => setImageDraft(s.draft.text)}
+              >
+                <ImagePlus />
+              </button>
               {!t.private && (
                 <button
                   aria-label="Tools"
@@ -523,6 +547,22 @@ export function Chat({
             </div>
           </div>
         </div>
+        {imageDraft !== undefined && (
+          <div className="dock measure">
+            <ImageComposer
+              thread={t.id}
+              privateThread={t.private}
+              initial={imageDraft}
+              openSettings={imageSettings}
+              close={() => setImageDraft(undefined)}
+              onDone={async () => {
+                follow.current = true;
+                await image.reload();
+                await refreshThread();
+              }}
+            />
+          </div>
+        )}
       </div>
       {tools && !t.private && (
         <ToolMenu

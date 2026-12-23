@@ -34,11 +34,15 @@ import { Face, TeamPage, type Tab } from "./features/team/Studio";
 import { person, empty, manage, loadTeam } from "./features/team/team";
 import { api, matches, type Thread, type Change } from "./features/threads/api";
 import { Session } from "./features/threads/session";
+import { Library } from "./features/media/Library";
+import { MorePage, applyTheme, type Page } from "./features/media/Settings";
+import { media, type Config } from "./features/media/api";
 import { Automation } from "./features/automation/Automation";
 import { Chat } from "./features/threads/Chat";
 import { Providers, Usage, Ring } from "./features/providers/Providers";
 import type { Route } from "./features/threads/api";
 import "./features/providers/routes.css";
+import { Account, account } from "./Account";
 const pages = [
   "Threads",
   "Dashboard",
@@ -59,15 +63,6 @@ const icons = [
   Plug,
   Ellipsis,
 ];
-const phase = [1, 4, 4, 4, 2, 5, 1, 5];
-const desc = [
-  "",
-  "See active tasks and recent failures.",
-  "Build sequences of agent tasks.",
-  "Schedule runs on a calendar.",
-  "Track requests, tokens, and provider limits.",
-  "Browse files that agents create.",
-];
 const stamp = (time: number) =>
   new Date(time).toDateString() === new Date().toDateString()
     ? new Date(time).toLocaleTimeString([], {
@@ -76,9 +71,28 @@ const stamp = (time: number) =>
       })
     : new Date(time).toLocaleDateString([], { month: "short", day: "numeric" });
 export function App() {
+  const [signed, setSigned] = useState(false);
+  const [sync, setSync] = useState("Saved chats");
+  const signedIn = useRef(false);
+  useEffect(() => {
+    signedIn.current = signed;
+    setSync("Saved chats");
+  }, [signed]);
+  async function saveChat(n: number) {
+    if (!signedIn.current) return;
+    setSync("Saving…");
+    try {
+      const result = await account<string>("save", { id: n });
+      setSync(result === "saved" ? "Saved chats" : "Local only");
+    } catch (e) {
+      setSync("Sync failed");
+      report(e);
+    }
+  }
   const [page, go] = useState(0),
     [more, menu] = useState(false),
     [help, keys] = useState(false);
+  const [panel, setPanel] = useState<Page>("Settings");
   const [sidebar, side] = useState(true),
     [preview, show] = useState(false),
     [online, network] = useState(navigator.onLine);
@@ -104,6 +118,18 @@ export function App() {
   async function updateTeam() {
     setTeam((await loadTeam()) ?? empty);
   }
+  function morePage(p: Page) {
+    close();
+    setPanel(p);
+    go(8);
+  }
+  useEffect(() => {
+    void media<Config>({ kind: "settings" })
+      .then((v) => {
+        if (v) applyTheme(v.config.theme);
+      })
+      .catch(() => {});
+  }, []);
   function studio(tab: Tab) {
     close();
     go(7);
@@ -128,6 +154,7 @@ export function App() {
         n,
         new Session(n, render, async () => {
           await reload();
+          void saveChat(n);
           await refresh();
         }),
       );
@@ -156,7 +183,9 @@ export function App() {
     try {
       const n = agent
         ? await manage<number>({ kind: "start", agent })
-        : await api.create();
+        : signed
+          ? await account<number>("new")
+          : await api.create();
       await reload();
       filter(false);
       onlyPins(false);
@@ -169,6 +198,7 @@ export function App() {
   async function change(t: Thread, c: Change) {
     try {
       await api.change(t.id, c);
+      if (typeof c === "object" && "rename" in c) void saveChat(t.id);
       close();
       if (c === "delete") {
         sessions.current.delete(t.id);
@@ -241,7 +271,7 @@ export function App() {
   const visible = list?.filter(
     (t) => (!pins || t.pinned) && (!unread || t.unread) && matches(t, q),
   );
-  const Icon = icons[page];
+
   return (
     <div className="shell">
       <header className="title row" data-tauri-drag-region>
@@ -253,6 +283,18 @@ export function App() {
           </button>
         )}
         <span className="flex-1" data-tauri-drag-region />
+        <Account
+          signed={signed}
+          status={sync}
+          onChange={setSigned}
+          onOpen={async (n) => {
+            await reload();
+            query("");
+            filter(false);
+            onlyPins(false);
+            open(n);
+          }}
+        />
         <button
           aria-label="Minimize"
           onClick={() => getCurrentWindow().minimize()}
@@ -299,7 +341,9 @@ export function App() {
             <button
               key={i}
               aria-label={pages[i]}
-              aria-pressed={i === 7 ? more || page === 7 : i === page}
+              aria-pressed={
+                i === 7 ? more || page === 7 || page === 8 : i === page
+              }
               onClick={() => navigate(i)}
             >
               <I />
@@ -354,7 +398,21 @@ export function App() {
                 <History />
                 Activity
               </button>
-              <small>FreeBot · 0.4.0</small>
+              {(
+                [
+                  "Skills",
+                  "Memory",
+                  "Logs",
+                  "Export",
+                  "Theme",
+                  "Settings",
+                ] as const
+              ).map((p) => (
+                <button key={p} onClick={() => morePage(p)}>
+                  {p}
+                </button>
+              ))}
+              <small>FreeBot · 0.5.0</small>
             </motion.div>
           </>
         )}
@@ -538,6 +596,8 @@ export function App() {
                   preview={preview}
                   toggle={() => show(!preview)}
                   alert={alert}
+                  imageSettings={() => morePage("Settings")}
+                  refreshThread={reload}
                 />
               ) : (
                 <div className="m-auto">
@@ -567,6 +627,10 @@ export function App() {
                   : [];
               })}
             />
+          ) : page === 5 ? (
+            <Library open={open} report={() => navigate(1)} />
+          ) : page === 8 ? (
+            <MorePage page={panel} team={team} open={open} choose={setPanel} />
           ) : page === 7 ? (
             <TeamPage
               team={team}
@@ -588,18 +652,7 @@ export function App() {
               refresh={refresh}
               providers={() => navigate(6)}
             />
-          ) : (
-            <div className="future">
-              <Icon />
-              <h1>{pages[page]}</h1>
-              <p>
-                {desc[page]} Planned for phase {phase[page]}.
-              </p>
-              <button className="outlined" onClick={() => navigate(0)}>
-                Back to threads
-              </button>
-            </div>
-          )}
+          ) : null}
         </motion.main>
       </div>
       {(target || help) && (

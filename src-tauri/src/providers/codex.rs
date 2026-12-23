@@ -18,6 +18,27 @@ use tokio::{
 use windows_sys::Win32::System::JobObjects::*;
 
 const IO: F = F::Other("Could not communicate with Codex. Check the desktop CLI in Providers.");
+#[tauri::command]
+pub async fn chatgpt_login(store: tauri::State<'_, Store>) -> Result<(), String> {
+    let path = binary().ok_or("Install the Codex CLI first.")?;
+    let mut cmd = isolated(path);
+    cmd.arg("login")
+        .current_dir(std::env::temp_dir())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let result = tokio::time::timeout(std::time::Duration::from_secs(180), cmd.status())
+        .await
+        .map_err(|_| "Sign-in timed out. Try again.")?
+        .map_err(|_| "Could not open Codex sign-in.")?;
+    if !result.success() {
+        return Err("ChatGPT sign-in did not finish.".into());
+    }
+    tokio::time::timeout(std::time::Duration::from_secs(25), probe(&store))
+        .await
+        .map_err(|_| "Could not verify the new login.")?
+        .map_err(|e| e.message().to_string())
+}
 pub fn binary() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Some(root) = env::var_os("APPDATA") {

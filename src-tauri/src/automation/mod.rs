@@ -529,6 +529,9 @@ fn finish(
         params![status, output, error, db::now(), id],
     )
     .map_err(db_err)?;
+    if status == "done" {
+        crate::media::copy_report(c, id)?
+    }
     Ok(())
 }
 fn local_model(c: &Connection, preferred: Option<&str>) -> Result<&'static catalog::Model, String> {

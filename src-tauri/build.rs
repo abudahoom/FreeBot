@@ -3,6 +3,7 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "manage",
             "automate",
+            "media",
             "threads",
             "routing",
             "configure",

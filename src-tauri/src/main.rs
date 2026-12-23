@@ -1,9 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod account;
 mod agents;
 mod automation;
 mod commands;
 mod db;
 mod mcp;
+mod media;
 mod orchestrator;
 mod providers;
 mod workspace;
@@ -31,6 +33,8 @@ fn main() {
                 active: Default::default(),
                 approvals: Default::default(),
             }));
+            app.manage(media::Media::default());
+            app.manage(account::Account::default());
             let menu = tauri::menu::MenuBuilder::new(app)
                 .text("open", "Open FreeBot")
                 .separator()
@@ -61,7 +65,10 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             agents::manage,
+            account::account,
+            providers::codex::chatgpt_login,
             automation::automate,
+            media::media,
             threads,
             create_thread,
             change_thread,

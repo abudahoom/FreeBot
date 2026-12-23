@@ -32,10 +32,10 @@
           tabindex="-1"
           src="avatar.html?hero"
         ></iframe>
-        <h1>One chat. <span>Ten free models.</span></h1>
+        <h1>One workspace. <span>Chat, create, automate.</span></h1>
         <p>
-          Build a team of agents, schedule local reports and connect steps in
-          visual workflows. FreeBot is open source for Windows.
+          Generate images, keep your work in a searchable Library, and automate
+          reports in one open-source Windows app.
         </p>
         <div class="actions">
           <a
@@ -77,6 +77,8 @@
       <section id="tour" aria-label="FreeBot desktop tour">
         <div class="views" role="group" aria-label="Choose a screenshot">
           <button aria-pressed="true" data-id="threads">Threads</button>
+          <button aria-pressed="false" data-id="library">Library</button>
+          <button aria-pressed="false" data-id="images">Images</button>
           <button aria-pressed="false" data-id="dashboard">Dashboard</button>
           <button aria-pressed="false" data-id="schedules">Schedules</button>
           <button aria-pressed="false" data-id="workflows">Workflows</button>
@@ -113,6 +115,17 @@
             Providers to enable OpenCode. The app needs WebView2. Cloud models
             need internet access. The browser preview lets you try all seven of
             Nova’s expressions.
+          </p>
+        </details>
+        <details>
+          <summary>Can I sync my chats across computers?</summary>
+          <p>
+            The current Windows release keeps history on this PC. The
+            <a href="https://github.com/abudahoom/FreeBot/tree/freebot-account-preview">account preview</a>
+            adds optional cloud copies of new text chats. Email and SMS codes
+            are still in testing, so cloud sign-in is unavailable. Guest
+            history, private chats and threads with files stay local.
+            AI provider sign-ins remain separate.
           </p>
         </details>
         <details>
@@ -154,6 +167,23 @@
           </p>
         </details>
         <details>
+          <summary>How do images and the Library work?</summary>
+          <p>
+            Use your own Cloudflare Workers AI token or an installed local
+            ComfyUI setup. Paid providers need approval for each request.
+            Private chats use local image generation only. The Library shows
+            images and other artifacts saved by the app.
+          </p>
+        </details>
+        <details>
+          <summary>Will uninstall remove my chats?</summary>
+          <p>
+            The unsigned setup file is available from the Windows release page.
+            The uninstaller keeps chats and local Library items unless you
+            choose to delete app data.
+          </p>
+        </details>
+        <details>
           <summary>Where do my messages go?</summary>
           <p>
             FreeBot keeps history on this computer in an unencrypted database.
@@ -175,6 +205,10 @@
     </footer>
     <script>
       const captions = {
+        library:
+          "Browse images, project documents and automation reports, and open the source chat.",
+        images:
+          "Generate an image with Cloudflare or local ComfyUI. Paid providers ask for confirmation.",
         dashboard:
           "See active runs, approvals, recent failures and finished reports.",
         schedules:

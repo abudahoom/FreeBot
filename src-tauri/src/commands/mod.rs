@@ -20,7 +20,20 @@ pub async fn create_thread(store: State<'_, Store>) -> Result<i64, String> {
     db::create(&store.lock().map_err(|_| DB_ERR)?.db).map_err(|_| DB_ERR.into())
 }
 #[tauri::command]
-pub async fn change_thread(store: State<'_, Store>, id: i64, change: Change) -> Result<(), String> {
+pub async fn change_thread(
+    store: State<'_, Store>,
+    media: State<'_, crate::media::Media>,
+    id: i64,
+    change: Change,
+) -> Result<(), String> {
+    let _image_lock = if matches!(
+        change,
+        Change::Delete | Change::Private(_) | Change::Model(_)
+    ) {
+        Some(media.ensure_idle(id)?)
+    } else {
+        None
+    };
     let state = store.lock().map_err(|_| DB_ERR)?;
     if state.active.contains_key(&id)
         && matches!(
